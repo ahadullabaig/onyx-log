@@ -635,6 +635,31 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .log-cost { font-size: 44px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 
+.log-links { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text-2); }
+.log-links svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--slab); }
+
+/* "Also tick off in the planner" choices: native checkboxes inside chip labels */
+.picks { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.picks legend { margin-bottom: 8px; padding: 0; }
+.picks-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 2px solid var(--rule);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.pick svg { width: 16px; height: 16px; }
+.pick:hover { border-color: var(--text); }
+.pick:has(input:checked) { border-color: var(--slab); background: var(--slab); color: #000; }
+.pick:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+
 .diy-num { font-size: 150px; line-height: 0.8; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
 
 /* ============================================================================

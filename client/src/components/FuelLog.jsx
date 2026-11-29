@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { Pencil } from 'lucide-react';
 import PageHero from './PageHero';
 import FuelForm from './FuelForm';
 import EconomyBars from './EconomyBars';
 import ConfirmDelete from './ConfirmDelete';
+import Sheet from './Sheet';
 import { apiFetch } from '../api';
 import { fuelSummary, TANK_LITRES } from '../lib/fuel';
 import { fmtDate, fmtINR, fmtKm, fmtMonthYear, fmtNum, plural } from '../lib/format';
@@ -28,6 +30,7 @@ function EconomyCell({ log, isLatest }) {
 
 function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent }) {
   const [notice, setNotice] = useState(null);
+  const [editing, setEditing] = useState(null);
   const summary = fuelSummary(logs);
   const avg = average || 0;
   const { best, latest, last, priceChange } = summary;
@@ -55,7 +58,7 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
         tall
         plate={
           <aside className="plate" aria-labelledby="fuel-form-title">
-            <FuelForm summary={summary} average={avg} currentOdo={currentOdo} onSaved={refresh} autoFocus={intent === 'log'} />
+            <FuelForm logs={logs} average={avg} currentOdo={currentOdo} onSaved={refresh} autoFocus={intent === 'log'} />
           </aside>
         }
       />
@@ -148,6 +151,9 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
                     <span className="h-k"><EconomyCell log={log} isLatest={latest?.id === log.id} /></span>
                     <span className="h-mobile-meta">{fmtKm(log.odometer)}, {fmtNum(log.liters, 2)} L, {fmtINR(log.total_cost)}</span>
                     <span className="h-actions">
+                      <button type="button" className="icon-btn" aria-label={`Edit the fill-up on ${fmtDate(log.date)}`} title="Edit" onClick={() => setEditing(log)}>
+                        <Pencil aria-hidden="true" />
+                      </button>
                       <ConfirmDelete label={`Delete the fill-up on ${fmtDate(log.date)}`} onConfirm={() => remove(log)} />
                     </span>
                   </li>
@@ -157,6 +163,22 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
           )}
         </section>
       </div>
+
+      <Sheet open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit fill-up">
+        {editing && (
+          <FuelForm
+            logs={logs}
+            entry={editing}
+            average={avg}
+            currentOdo={currentOdo}
+            heading={false}
+            onSaved={() => {
+              setEditing(null);
+              refresh();
+            }}
+          />
+        )}
+      </Sheet>
     </>
   );
 }

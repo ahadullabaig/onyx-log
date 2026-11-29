@@ -132,7 +132,7 @@ function App() {
       );
       break;
     case 'maintenance':
-      page = <MaintenanceLog nav={nav} logs={maintenanceLogs} currentOdo={odo} refresh={fetchData} />;
+      page = <MaintenanceLog nav={nav} logs={maintenanceLogs} tasks={plannerData.tasks} currentOdo={odo} refresh={fetchData} />;
       break;
     case 'planner':
       page = <MaintenancePlanner nav={nav} data={plannerData} currentOdo={odo} refresh={fetchData} />;
