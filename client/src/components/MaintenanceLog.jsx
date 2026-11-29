@@ -88,7 +88,9 @@ function ServiceForm({ entry = null, category: presetCategory, tasks, currentOdo
   };
 
   const upload = async (file) => {
-    if (!RECEIPT_TYPES.includes(file.type)) {
+    // Some systems report no type for PDFs, so fall back to the extension
+    // (the server checks the extension too).
+    if (!RECEIPT_TYPES.includes(file.type) && !(file.type === '' && /\.(png|jpe?g|pdf)$/i.test(file.name))) {
       setError('Receipts can be PNG, JPG or PDF files.');
       return;
     }
@@ -473,11 +475,21 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
 
       <Sheet open={Boolean(receipt)} onClose={() => setReceipt(null)} title="Receipt" className="receipt-sheet">
         {receipt && (
-          <div className="receipt-frame">
-            {isPdf
-              ? <iframe src={uploadUrl(receipt)} title="Receipt PDF" />
-              : <img src={uploadUrl(receipt)} alt="Receipt" />}
-          </div>
+          <>
+            <div className="receipt-frame">
+              {isPdf
+                ? <iframe src={uploadUrl(receipt)} title="Receipt PDF" />
+                : <img src={uploadUrl(receipt)} alt="Receipt" />}
+            </div>
+            {/* Phone browsers often won't draw a PDF inside a frame; open it in their own viewer. */}
+            {isPdf && (
+              <div className="form-actions">
+                <a className="btn btn-ghost btn-sm" href={uploadUrl(receipt)} target="_blank" rel="noopener noreferrer">
+                  <span>Open the PDF</span>
+                </a>
+              </div>
+            )}
+          </>
         )}
       </Sheet>
     </>
