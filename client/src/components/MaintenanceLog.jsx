@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Upload, ReceiptIndianRupee, Check } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Upload, ReceiptIndianRupee, Check, Pencil } from 'lucide-react';
 import PageHero from './PageHero';
 import Sheet from './Sheet';
 import ConfirmDelete from './ConfirmDelete';
 import { apiFetch, uploadUrl } from '../api';
+import { suggestedTaskIds } from '../lib/links';
 import { fmtDate, fmtDayMonth, fmtINR, fmtKm, fmtYear, parseNum, plural, todayLocal } from '../lib/format';
 
 const CATEGORIES = [
@@ -34,24 +35,31 @@ function deleteUpload(path) {
   return apiFetch(`/api/upload/${path.split('/').pop()}`, { method: 'DELETE' }).catch(() => {});
 }
 
-// Receipts go up first (POST /api/upload), then the log is saved with the
-// returned path. A receipt that never gets attached to a saved log is deleted
-// when the form goes away, however the sheet was closed.
-function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
-  const [date, setDate] = useState(todayLocal());
-  const [odometer, setOdometer] = useState(currentOdo ? String(currentOdo) : '');
-  const [category, setCategory] = useState(presetCategory || 'General Service');
-  const [cost, setCost] = useState('');
-  const [isDiy, setIsDiy] = useState(false);
-  const [description, setDescription] = useState('');
-  const [billPath, setBillPath] = useState(null);
+// Log a service, or edit one (entry). Receipts go up first (POST
+// /api/upload) and are attached when the log is saved. Only a file uploaded in
+// this sitting is ever deleted from here: if the form closes unsaved, or the
+// rider removes it. A receipt already saved on the log is left alone until a
+// save replaces or removes it (the server then deletes it).
+function ServiceForm({ entry = null, category: presetCategory, tasks, currentOdo, onDone }) {
+  const editing = Boolean(entry);
+  const id = useId();
+  const [date, setDate] = useState(entry?.date ?? todayLocal());
+  const [odometer, setOdometer] = useState(entry ? String(entry.odometer) : currentOdo ? String(currentOdo) : '');
+  const [category, setCategory] = useState(entry?.category ?? presetCategory ?? 'General Service');
+  const [cost, setCost] = useState(entry?.cost ? String(entry.cost) : '');
+  const [isDiy, setIsDiy] = useState(entry ? entry.is_diy === 1 : false);
+  const [description, setDescription] = useState(entry?.description ?? '');
+  const [billPath, setBillPath] = useState(entry?.bill_path ?? null);
+  const [picks, setPicks] = useState(() => new Set(entry ? entry.taskIds : suggestedTaskIds(presetCategory ?? 'General Service', tasks)));
+  const [picksTouched, setPicksTouched] = useState(editing);
+  const [showAllJobs, setShowAllJobs] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const fileInputRef = useRef(null);
-  const billPathRef = useRef(null);
+  const uploadedRef = useRef(null); // file uploaded in this sitting, not yet saved
   const savedRef = useRef(false);
   const mountedRef = useRef(false);
 
@@ -59,13 +67,24 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (billPathRef.current && !savedRef.current) deleteUpload(billPathRef.current);
+      if (uploadedRef.current && !savedRef.current) deleteUpload(uploadedRef.current);
     };
   }, []);
 
-  const attach = (path) => {
-    billPathRef.current = path;
-    setBillPath(path);
+  const changeCategory = (next) => {
+    setCategory(next);
+    // Keep suggesting the matching planner job until the rider picks their own.
+    if (!picksTouched) setPicks(new Set(suggestedTaskIds(next, tasks)));
+  };
+
+  const togglePick = (taskId) => {
+    setPicksTouched(true);
+    setPicks(prev => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
   };
 
   const upload = async (file) => {
@@ -90,7 +109,9 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
         deleteUpload(filePath);
         return;
       }
-      attach(filePath);
+      if (uploadedRef.current) deleteUpload(uploadedRef.current);
+      uploadedRef.current = filePath;
+      setBillPath(filePath);
     } catch (err) {
       if (mountedRef.current) setError(err.message);
     } finally {
@@ -99,8 +120,11 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
   };
 
   const removeReceipt = () => {
-    if (billPathRef.current) deleteUpload(billPathRef.current);
-    attach(null);
+    if (billPath && billPath === uploadedRef.current) {
+      deleteUpload(billPath);
+      uploadedRef.current = null;
+    }
+    setBillPath(null);
   };
 
   const onDrag = (e) => {
@@ -126,10 +150,19 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await apiFetch('/api/maintenance', {
-        method: 'POST',
+      const res = await apiFetch(editing ? `/api/maintenance/${entry.id}` : '/api/maintenance', {
+        method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date, odometer: reading, category, cost: amount, isDiy, description: description.trim(), billPath })
+        body: JSON.stringify({
+          date,
+          odometer: reading,
+          category,
+          cost: amount,
+          isDiy,
+          description: description.trim(),
+          billPath,
+          taskIds: [...picks]
+        })
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -143,43 +176,73 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
     }
   };
 
+  const sortedTasks = [...tasks].sort((a, b) => a.task_name.localeCompare(b.task_name));
+  // Collapsed, the picker lists only the ticked jobs; the full list is a tap away.
+  const shownTasks = showAllJobs ? sortedTasks : sortedTasks.filter(t => picks.has(t.id));
+
   return (
     <form className="form" onSubmit={submit} noValidate>
       <div className="form-row">
         <div className="field">
-          <label className="field-label" htmlFor="sf-date">Date</label>
-          <input id="sf-date" className="input" type="date" value={date} max={todayLocal()} onChange={e => setDate(e.target.value)} />
+          <label className="field-label" htmlFor={`${id}-date`}>Date</label>
+          <input id={`${id}-date`} className="input" type="date" value={date} max={todayLocal()} onChange={e => setDate(e.target.value)} />
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="sf-odo">Odometer, km</label>
-          <input id="sf-odo" className="input input-lg" type="number" inputMode="numeric" min="0" step="1" value={odometer} onChange={e => setOdometer(e.target.value)} />
+          <label className="field-label" htmlFor={`${id}-odo`}>Odometer, km</label>
+          <input id={`${id}-odo`} className="input input-lg" type="number" inputMode="numeric" min="0" step="1" value={odometer} onChange={e => setOdometer(e.target.value)} />
         </div>
       </div>
 
       <div className="form-row">
         <div className="field">
-          <label className="field-label" htmlFor="sf-cat">Job</label>
-          <select id="sf-cat" className="input" value={category} onChange={e => setCategory(e.target.value)}>
+          <label className="field-label" htmlFor={`${id}-cat`}>Job</label>
+          <select id={`${id}-cat`} className="input" value={category} onChange={e => changeCategory(e.target.value)}>
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+            {!CATEGORIES.includes(category) && <option value={category}>{category}</option>}
           </select>
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="sf-cost">Cost, ₹</label>
-          <input id="sf-cost" className="input input-lg" type="number" inputMode="decimal" min="0" step="1" placeholder="0" value={cost} onChange={e => setCost(e.target.value)} />
+          <label className="field-label" htmlFor={`${id}-cost`}>Cost, ₹</label>
+          <input id={`${id}-cost`} className="input input-lg" type="number" inputMode="decimal" min="0" step="1" placeholder="0" value={cost} onChange={e => setCost(e.target.value)} />
         </div>
       </div>
 
       <div className="field">
-        <span className="field-label" id="sf-who">Who did it</span>
-        <div className="toggle-row" role="group" aria-labelledby="sf-who">
+        <span className="field-label" id={`${id}-who`}>Who did it</span>
+        <div className="toggle-row" role="group" aria-labelledby={`${id}-who`}>
           <button type="button" className="btn btn-ghost" aria-pressed={!isDiy} onClick={() => setIsDiy(false)}><span>Workshop</span></button>
           <button type="button" className="btn btn-ghost" aria-pressed={isDiy} onClick={() => setIsDiy(true)}><span>I did it</span></button>
         </div>
       </div>
 
+      {sortedTasks.length > 0 && (
+        <fieldset className="picks">
+          <legend className="field-label">Also tick off in the planner</legend>
+          {shownTasks.length > 0 ? (
+            <div className="picks-list">
+              {shownTasks.map(task => (
+                <label key={task.id} className="pick">
+                  <input type="checkbox" checked={picks.has(task.id)} onChange={() => togglePick(task.id)} />
+                  {picks.has(task.id) && <Check aria-hidden="true" />}
+                  <span>{task.task_name}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="field-hint">No planner jobs ticked.</p>
+          )}
+          <div>
+            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={showAllJobs} onClick={() => setShowAllJobs(v => !v)}>
+              <span>{showAllJobs ? 'Show ticked jobs only' : `Choose from all ${sortedTasks.length} jobs`}</span>
+            </button>
+          </div>
+          <p className="field-hint">A ticked job takes this service as its last done, unless it was done more recently.</p>
+        </fieldset>
+      )}
+
       <div className="field">
-        <label className="field-label" htmlFor="sf-notes">Notes</label>
-        <textarea id="sf-notes" className="input" rows="3" placeholder="Parts used, what was fixed, anything to remember" value={description} onChange={e => setDescription(e.target.value)} />
+        <label className="field-label" htmlFor={`${id}-notes`}>Notes</label>
+        <textarea id={`${id}-notes`} className="input" rows="3" placeholder="Parts used, what was fixed, anything to remember" value={description} onChange={e => setDescription(e.target.value)} />
       </div>
 
       <div className="field">
@@ -187,7 +250,7 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
         {billPath ? (
           <div className="upload-done">
             <Check aria-hidden="true" />
-            <span>Receipt attached</span>
+            <span>{billPath === uploadedRef.current ? 'Receipt attached' : 'Receipt saved with this job'}</span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={removeReceipt}><span>Remove</span></button>
           </div>
         ) : (
@@ -205,6 +268,9 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
             <strong>{uploading ? 'Uploading…' : 'Add a photo or PDF of the bill'}</strong>
             <span>Drop it here or tap to choose. PNG, JPG or PDF, up to 10 MB.</span>
           </button>
+        )}
+        {editing && entry.bill_path && !billPath && (
+          <p className="field-hint">The saved receipt will be deleted when you save.</p>
         )}
         <input
           ref={fileInputRef}
@@ -224,15 +290,15 @@ function ServiceForm({ category: presetCategory, currentOdo, onDone }) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={saving || uploading}>
-          <span>{saving ? 'Saving…' : 'Save job'}</span>
+          <span>{saving ? 'Saving…' : editing ? 'Save changes' : 'Save job'}</span>
         </button>
       </div>
     </form>
   );
 }
 
-function MaintenanceLog({ nav, logs, currentOdo, refresh }) {
-  // { category } while the log sheet is open, null when closed.
+function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
+  // While the sheet is open: { category } to log a new job, { entry } to edit one.
   const [form, setForm] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -241,6 +307,7 @@ function MaintenanceLog({ nav, logs, currentOdo, refresh }) {
   const diyCount = logs.filter(l => l.is_diy === 1).length;
   const shopLogs = logs.filter(l => l.is_diy !== 1);
   const shopCost = shopLogs.reduce((sum, l) => sum + (l.cost || 0), 0);
+  const taskNames = new Map(tasks.map(t => [t.id, t.task_name]));
 
   const byCategory = {};
   logs.forEach(l => { byCategory[l.category] = (byCategory[l.category] || 0) + (l.cost || 0); });
@@ -292,7 +359,7 @@ function MaintenanceLog({ nav, logs, currentOdo, refresh }) {
                 </button>
               ))}
             </div>
-            <p className="plate-text">Opens the form with the job, today’s date and your odometer already filled in.</p>
+            <p className="plate-text">Opens the form with the job, today’s date and your odometer filled in. Chain lube, oil change and brake pads also tick off their planner job.</p>
           </aside>
         }
       />
@@ -336,39 +403,57 @@ function MaintenanceLog({ nav, logs, currentOdo, refresh }) {
           {notice && <p className="form-error" role="alert">{notice}</p>}
           {logs.length > 0 ? (
             <ul className="rule-list">
-              {logs.map(log => (
-                <li key={log.id}>
-                  <div className="log-entry">
-                    <div className="log-date">
-                      <span className="log-day">{fmtDayMonth(log.date)}</span>
-                      <span className="log-sub">{fmtYear(log.date)}, {fmtKm(log.odometer)}</span>
-                    </div>
-                    <div className="log-main">
-                      <div className="log-title-row">
-                        <h3 className="log-cat">{log.category}</h3>
-                        <span className={`tag${log.is_diy === 1 ? ' tag-orange' : ''}`}>
-                          <span>{log.is_diy === 1 ? 'DIY' : 'Workshop'}</span>
-                        </span>
+              {logs.map(log => {
+                const ticked = (log.taskIds || []).map(tid => taskNames.get(tid)).filter(Boolean);
+                return (
+                  <li key={log.id}>
+                    <div className="log-entry">
+                      <div className="log-date">
+                        <span className="log-day">{fmtDayMonth(log.date)}</span>
+                        <span className="log-sub">{fmtYear(log.date)}, {fmtKm(log.odometer)}</span>
                       </div>
-                      {log.description && <p className="log-desc">{log.description}</p>}
-                    </div>
-                    <div className="log-side">
-                      <span className="log-cost">{fmtINR(log.cost)}</span>
-                      <div className="log-actions">
-                        {log.bill_path && (
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceipt(log.bill_path)}>
-                            <span><ReceiptIndianRupee aria-hidden="true" />Receipt</span>
-                          </button>
+                      <div className="log-main">
+                        <div className="log-title-row">
+                          <h3 className="log-cat">{log.category}</h3>
+                          <span className={`tag${log.is_diy === 1 ? ' tag-orange' : ''}`}>
+                            <span>{log.is_diy === 1 ? 'DIY' : 'Workshop'}</span>
+                          </span>
+                        </div>
+                        {log.description && <p className="log-desc">{log.description}</p>}
+                        {ticked.length > 0 && (
+                          <p className="log-links">
+                            <Check aria-hidden="true" />
+                            <span>Ticked off in the planner: {ticked.join(', ')}</span>
+                          </p>
                         )}
-                        <ConfirmDelete
-                          label={`Delete ${log.category} on ${fmtDate(log.date)}${log.bill_path ? ' and its receipt' : ''}`}
-                          onConfirm={() => remove(log)}
-                        />
+                      </div>
+                      <div className="log-side">
+                        <span className="log-cost">{fmtINR(log.cost)}</span>
+                        <div className="log-actions">
+                          {log.bill_path && (
+                            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceipt(log.bill_path)}>
+                              <span><ReceiptIndianRupee aria-hidden="true" />Receipt</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            aria-label={`Edit ${log.category} on ${fmtDate(log.date)}`}
+                            title="Edit"
+                            onClick={() => setForm({ entry: log })}
+                          >
+                            <Pencil aria-hidden="true" />
+                          </button>
+                          <ConfirmDelete
+                            label={`Delete ${log.category} on ${fmtDate(log.date)}${log.bill_path ? ' and its receipt' : ''}`}
+                            onConfirm={() => remove(log)}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <div className="empty">
@@ -380,8 +465,10 @@ function MaintenanceLog({ nav, logs, currentOdo, refresh }) {
         </section>
       </div>
 
-      <Sheet open={Boolean(form)} onClose={() => setForm(null)} title="Log service">
-        <ServiceForm category={form?.category} currentOdo={currentOdo} onDone={saved} />
+      <Sheet open={Boolean(form)} onClose={() => setForm(null)} title={form?.entry ? 'Edit service' : 'Log service'}>
+        {form && (
+          <ServiceForm entry={form.entry} category={form.category} tasks={tasks} currentOdo={currentOdo} onDone={saved} />
+        )}
       </Sheet>
 
       <Sheet open={Boolean(receipt)} onClose={() => setReceipt(null)} title="Receipt" className="receipt-sheet">

@@ -163,6 +163,17 @@ async function initializeDatabase() {
       )
     `);
 
+    // Service logs can tick off planner jobs. A job's effective "last done" is
+    // the later of its stored baseline and its latest linked log (planner.js,
+    // applyLinkedBaselines).
+    await dbRun(`
+      CREATE TABLE IF NOT EXISTS maintenance_log_tasks (
+        log_id INTEGER NOT NULL,
+        task_id INTEGER NOT NULL,
+        PRIMARY KEY (log_id, task_id)
+      )
+    `);
+
     // Schema migration: manual_odometer holds the last hand-entered reading so the
     // derived odometer (odometer.js) can't drop below it when logs are deleted.
     // An existing reading is kept as manual only when no log accounts for it.

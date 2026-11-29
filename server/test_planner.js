@@ -1,4 +1,4 @@
-import { computePlannerTasks } from './planner.js';
+import { computePlannerTasks, applyLinkedBaselines } from './planner.js';
 import assert from 'assert';
 
 console.log('--- Maintenance Planner Unit Tests ---');
@@ -155,6 +155,60 @@ const plan = (fields, currentOdo, now = TODAY) => computePlannerTasks([task(fiel
   assert.strictEqual(t.is_custom, 1);
   assert.strictEqual(row.status, undefined);
   console.log('✔ Test 12 passed: Row fields preserved, input untouched');
+}
+
+// Test 13: With no links, baselines are the stored ones
+{
+  const row = task({ id: 4, interval_km: 500, last_done_date: '2026-06-15', last_done_odometer: 4800 });
+  const [t] = applyLinkedBaselines([row], []);
+  assert.strictEqual(t.last_done_date, '2026-06-15');
+  assert.strictEqual(t.last_done_odometer, 4800);
+  assert.strictEqual(t.baselineSource, 'manual');
+  assert.strictEqual(t.manualLastDoneDate, '2026-06-15');
+  assert.strictEqual(applyLinkedBaselines([task({ id: 5 })], [])[0].baselineSource, null);
+  console.log('✔ Test 13 passed: No links leaves baselines alone');
+}
+
+// Test 14: A later linked log becomes the baseline; the stored one is kept alongside
+{
+  const row = task({ id: 4, interval_km: 500, last_done_date: '2026-06-15', last_done_odometer: 4800 });
+  const links = [
+    { task_id: 4, log_id: 10, date: '2026-09-01', odometer: 5100 },
+    { task_id: 4, log_id: 11, date: '2026-10-01', odometer: 5200 },
+    { task_id: 9, log_id: 12, date: '2026-11-01', odometer: 5300 }
+  ];
+  const [t] = applyLinkedBaselines([row], links);
+  assert.strictEqual(t.last_done_date, '2026-10-01');
+  assert.strictEqual(t.last_done_odometer, 5200);
+  assert.strictEqual(t.baselineSource, 'log');
+  assert.strictEqual(t.baselineLogId, 11);
+  assert.strictEqual(t.manualLastDoneDate, '2026-06-15');
+  assert.strictEqual(t.manualLastDoneOdometer, 4800);
+  assert.strictEqual(row.last_done_date, '2026-06-15'); // input not mutated
+  console.log('✔ Test 14 passed: Latest linked log wins');
+}
+
+// Test 15: An older linked log never moves a newer stored baseline back
+{
+  const row = task({ id: 4, interval_months: 24, last_done_date: '2026-06-15', last_done_odometer: 4800 });
+  const [t] = applyLinkedBaselines([row], [{ task_id: 4, log_id: 10, date: '2025-08-15', odometer: 1020 }]);
+  assert.strictEqual(t.last_done_date, '2026-06-15');
+  assert.strictEqual(t.baselineSource, 'manual');
+  console.log('✔ Test 15 passed: Older link ignored');
+}
+
+// Test 16: Same date, the higher reading wins; a link sets up an unconfigured job
+{
+  const sameDay = task({ id: 4, interval_km: 500, last_done_date: '2026-06-15', last_done_odometer: 4800 });
+  assert.strictEqual(applyLinkedBaselines([sameDay], [{ task_id: 4, log_id: 1, date: '2026-06-15', odometer: 4850 }])[0].last_done_odometer, 4850);
+  assert.strictEqual(applyLinkedBaselines([sameDay], [{ task_id: 4, log_id: 1, date: '2026-06-15', odometer: 4700 }])[0].last_done_odometer, 4800);
+
+  const unset = task({ id: 6, interval_km: 7500 });
+  const [linked] = applyLinkedBaselines([unset], [{ task_id: 6, log_id: 2, date: '2026-10-01', odometer: 5000 }]);
+  const [planned] = computePlannerTasks([linked], 5500, TODAY);
+  assert.strictEqual(planned.status, 'Upcoming');
+  assert.strictEqual(planned.dueInKm, 7000);
+  console.log('✔ Test 16 passed: Tie-break and linked setup');
 }
 
 console.log('--- ALL MAINTENANCE PLANNER UNIT TESTS PASSED ---');

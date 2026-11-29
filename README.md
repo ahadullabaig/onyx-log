@@ -17,10 +17,11 @@ The interface uses the **"Livery dark"** design: a black page with one orange sl
 ### 2. Fuel
 *   **Log a fill-up**: Litres, amount paid, odometer, date, and full tank or top-up. While you type, it shows the km/L this tank will record.
 *   **Full-to-full km/L**: Distance between full tanks divided by the litres put in, with top-up litres carried into the next full tank. With only partial fills it falls back to an estimate, shown as such.
-*   **Highlights and history**: Best and latest tank, range on a full tank, fuel price trend, bars for the last 12 full tanks against your average, and the full history.
+*   **Highlights and history**: Best and latest tank, range on a full tank, fuel price trend, bars for the last 12 full tanks against your average, and the full history. Any fill-up can be edited or deleted.
 
 ### 3. Service log and receipts
 *   **Quick log**: One tap starts a chain lube, oil change or brake pad entry with today's date and your odometer filled in.
+*   **Ticks off the planner**: A service can tick off planner jobs (the matching one is pre-ticked). A ticked job takes the service as its last done unless it was done more recently, and editing or deleting the service updates the planner. Entries can be edited or deleted.
 *   **Receipts**: Drop or pick a PNG, JPG or PDF bill; it uploads first and attaches when you save. Closing the form without saving deletes the upload, and deleting a job deletes its receipt.
 *   **Where the money went**: Spend by category and a count of the jobs you did yourself.
 
@@ -226,19 +227,22 @@ All API requests are sent to the local server at `http://localhost:5000/api/*`.
 *   **`GET /api/fuel`**: Returns all fuel logs sorted descending by odometer reading.
 *   **`POST /api/fuel`**
     *   *Body Parameters:* `{ date: string, odometer: number, liters: number, pricePerLiter: number, totalCost: number, fullTank: boolean }`
-    *   *Action:* Saves fuel entry and recomputes `current_odometer`.
+    *   *Action:* Saves fuel entry and recomputes `current_odometer`. Dates must be real `YYYY-MM-DD` dates; numbers must be numbers.
+*   **`PUT /api/fuel/:id`**: Same body as `POST`. Replaces the entry and recomputes `current_odometer`; `404` if it doesn't exist.
 *   **`DELETE /api/fuel/:id`**: Deletes fuel entry and recomputes `current_odometer`.
 
 ### Maintenance Logs
-*   **`GET /api/maintenance`**: Returns all maintenance logs sorted descending by odometer.
+*   **`GET /api/maintenance`**: Returns all maintenance logs sorted descending by odometer, each with `taskIds`: the planner jobs it ticks off.
 *   **`POST /api/maintenance`**
-    *   *Body Parameters:* `{ date: string, odometer: number, category: string, cost?: number, isDiy?: boolean, description?: string, billPath?: string }`
-    *   *Action:* Saves maintenance log and recomputes `current_odometer`.
-*   **`DELETE /api/maintenance/:id`**: Deletes log entry, deletes the linked uploaded physical receipt file from disk, and recomputes `current_odometer`.
+    *   *Body Parameters:* `{ date: string, odometer: number, category: string, cost?: number, isDiy?: boolean, description?: string, billPath?: string, taskIds?: number[] }`
+    *   *Action:* Saves maintenance log, links it to the planner jobs in `taskIds`, and recomputes `current_odometer`. An unknown job id returns `400` and saves nothing.
+*   **`PUT /api/maintenance/:id`**: Same body as `POST`. `taskIds` replaces the log's links when sent and leaves them alone when omitted. A replaced or removed receipt is deleted after the update. `404` if the log doesn't exist.
+*   **`DELETE /api/maintenance/:id`**: Deletes log entry, its receipt file and its planner links, and recomputes `current_odometer`.
 
 ### Maintenance Planner
 *   **`GET /api/planner`**
     *   *Returns:* Current odometer and all checklist tasks (including calculated remaining mileage/days, urgency statuses, and consumed life percentages).
+    *   A job's `last_done_date` / `last_done_odometer` are the later of its own baseline and its latest linked service log. The job's own values come back as `manualLastDoneDate` / `manualLastDoneOdometer`, with `baselineSource` (`'log'`, `'manual'` or `null`) and `baselineLogId`.
 *   **`POST /api/planner`**
     *   *Body Parameters:* `{ taskName: string, intervalKm?: number, intervalMonths?: number, lastDoneDate?: string, lastDoneOdometer?: number }`
     *   *Action:* Saves a custom checklist task.
@@ -247,7 +251,7 @@ All API requests are sent to the local server at `http://localhost:5000/api/*`.
     *   *Action:* Edits task attributes.
 *   **`POST /api/planner/:id/complete`**
     *   *Body Parameters:* `{ completionDate: string, completionOdometer: number }`
-    *   *Action:* Records a completion baseline for the task.
+    *   *Action:* Records a completion baseline for the task. A later linked service log still wins.
 *   **`DELETE /api/planner/:id`**: Deletes a custom checklist task.
 
 ### File Uploads
@@ -256,7 +260,7 @@ All API requests are sent to the local server at `http://localhost:5000/api/*`.
     *   *Action:* Uploads a receipt file (PNG, JPG, JPEG, or PDF).
     *   *Returns:* `{ filePath: "/uploads/bill-..." }`
 *   **`DELETE /api/upload/:filename`**
-    *   *Action:* Deletes a physical file from the `uploads` directory. Used to clean up orphaned receipt scans.
+    *   *Action:* Deletes a physical file from the `uploads` directory. Used to clean up orphaned receipt scans. Returns `409` for a file a saved log still uses.
 
 ---
 

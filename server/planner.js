@@ -20,6 +20,45 @@
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
+// Later of two completions: by date, then by odometer.
+const isLater = (a, b) =>
+  a.date > b.date || (a.date === b.date && (a.odometer ?? -1) > (b.odometer ?? -1));
+
+// A job's "last done" is derived, like the odometer: the later of its stored
+// (manual) baseline and the most recent service log linked to it. Deleting or
+// editing a linked log therefore moves the baseline back on its own.
+//
+// tasks: planner rows. links: { task_id, log_id, date, odometer } for every
+// service-log link. Returns the tasks with last_done_* set to the effective
+// baseline, plus manualLastDoneDate / manualLastDoneOdometer (the stored
+// values, which edits must round-trip), baselineSource ('log' | 'manual' |
+// null) and baselineLogId.
+export function applyLinkedBaselines(tasks, links = []) {
+  const latest = new Map();
+  for (const link of links) {
+    const current = latest.get(link.task_id);
+    if (!current || isLater(link, current)) latest.set(link.task_id, link);
+  }
+
+  return tasks.map(task => {
+    const manual = { manualLastDoneDate: task.last_done_date, manualLastDoneOdometer: task.last_done_odometer };
+    const stored = task.last_done_date != null ? { date: task.last_done_date, odometer: task.last_done_odometer } : null;
+    const link = latest.get(task.id);
+
+    if (link && (!stored || isLater(link, stored))) {
+      return {
+        ...task,
+        ...manual,
+        last_done_date: link.date,
+        last_done_odometer: link.odometer,
+        baselineSource: 'log',
+        baselineLogId: link.log_id
+      };
+    }
+    return { ...task, ...manual, baselineSource: stored ? 'manual' : null, baselineLogId: null };
+  });
+}
+
 const STATUS_ORDER = { 'Overdue': 0, 'Due Soon': 1, 'Unconfigured': 2, 'Upcoming': 3 };
 
 const parseDateUTC = (str) => {

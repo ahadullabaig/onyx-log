@@ -7,9 +7,11 @@ import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { dbRun, dbGet, dbAll, dbReady } from './db.js';
 import { computeFuelEconomy } from './fuelEconomy.js';
-import { computePlannerTasks } from './planner.js';
+import { computePlannerTasks, applyLinkedBaselines } from './planner.js';
 import { isValidOdometer, refreshOdometer } from './odometer.js';
 import { scheduleBackups } from './backup.js';
+import { INVALID_ODOMETER, parseFuelEntry, parseServiceEntry } from './entries.js';
+import { unknownTaskIds, setLogTasks, removeLogLinks, removeTaskLinks, plannerLinks, taskIdsByLog } from './serviceLinks.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -150,17 +152,37 @@ app.post('/api/upload', requireAuth, upload.single('bill'), (req, res) => {
   res.json({ filePath: relativePath });
 });
 
-// Remove an uploaded receipt that was never attached to a saved log (avoids
-// orphaned files). basename() keeps the target strictly inside UPLOADS_DIR.
-app.delete('/api/upload/:filename', requireAuth, (req, res) => {
-  const fullPath = path.join(UPLOADS_DIR, path.basename(req.params.filename));
+// Delete a receipt file by its /uploads path. basename() keeps the target
+// strictly inside UPLOADS_DIR, so a crafted path (e.g. "/uploads/../../etc/x")
+// can never point unlink outside the uploads folder.
+function deleteUploadFile(relativePath) {
+  const fullPath = path.join(UPLOADS_DIR, path.basename(relativePath));
   if (fullPath.startsWith(UPLOADS_DIR) && fs.existsSync(fullPath)) {
     fs.unlinkSync(fullPath);
   }
-  res.json({ success: true });
+}
+
+// Remove an uploaded receipt that was never attached to a saved log (avoids
+// orphaned files). A receipt a saved log still uses is refused.
+app.delete('/api/upload/:filename', requireAuth, async (req, res) => {
+  try {
+    const relativePath = `/uploads/${path.basename(req.params.filename)}`;
+    const inUse = await dbGet('SELECT 1 FROM maintenance_logs WHERE bill_path = ?', [relativePath]);
+    if (inUse) {
+      return res.status(409).json({ error: 'That receipt belongs to a saved service log' });
+    }
+    deleteUploadFile(relativePath);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
-const INVALID_ODOMETER = 'Odometer must be a whole number of km, 0 or more';
+// Route ids are positive integers; anything else is treated as not found.
+const idParam = (req) => {
+  const id = Number(req.params.id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
 
 // ---------------- API ENDPOINTS ----------------
 
@@ -227,29 +249,40 @@ app.get('/api/fuel', requireAuth, async (req, res) => {
 });
 
 app.post('/api/fuel', requireAuth, async (req, res) => {
-  const { date, odometer, liters, pricePerLiter, totalCost, fullTank } = req.body;
-  
-  // Presence check (== null catches null/undefined but allows a valid 0 odometer)
-  if (date == null || odometer == null || liters == null || pricePerLiter == null || totalCost == null) {
-    return res.status(400).json({ error: 'All fuel parameters are required' });
+  const { value, error } = parseFuelEntry(req.body);
+  if (error) {
+    return res.status(400).json({ error });
   }
-  if (!isValidOdometer(odometer)) {
-    return res.status(400).json({ error: INVALID_ODOMETER });
-  }
-  // Range check: cost may be 0; liters and price must be positive
-  if (totalCost < 0 || liters <= 0 || pricePerLiter <= 0) {
-    return res.status(400).json({ error: 'Liters and price must be greater than 0; cost cannot be negative' });
-  }
-
   try {
     const result = await dbRun(
       'INSERT INTO fuel_logs (date, odometer, liters, price_per_liter, total_cost, full_tank) VALUES (?, ?, ?, ?, ?, ?)',
-      [date, odometer, liters, pricePerLiter, totalCost, fullTank ? 1 : 0]
+      [value.date, value.odometer, value.liters, value.pricePerLiter, value.totalCost, value.fullTank]
     );
     await refreshOdometer();
     res.json({ id: result.id, success: true });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/fuel/:id', requireAuth, async (req, res) => {
+  const id = idParam(req);
+  const { value, error } = parseFuelEntry(req.body);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  try {
+    const result = id && await dbRun(
+      'UPDATE fuel_logs SET date = ?, odometer = ?, liters = ?, price_per_liter = ?, total_cost = ?, full_tank = ? WHERE id = ?',
+      [value.date, value.odometer, value.liters, value.pricePerLiter, value.totalCost, value.fullTank, id]
+    );
+    if (!result || result.changes === 0) {
+      return res.status(404).json({ error: 'Fill-up not found' });
+    }
+    await refreshOdometer();
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -264,58 +297,82 @@ app.delete('/api/fuel/:id', requireAuth, async (req, res) => {
 });
 
 // Maintenance Logs endpoints
+// Each log carries taskIds: the planner jobs it ticks off.
 app.get('/api/maintenance', requireAuth, async (req, res) => {
   try {
     const logs = await dbAll('SELECT * FROM maintenance_logs ORDER BY odometer DESC, date DESC');
-    res.json(logs);
+    const links = await taskIdsByLog();
+    res.json(logs.map(log => ({ ...log, taskIds: links.get(log.id) || [] })));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 app.post('/api/maintenance', requireAuth, async (req, res) => {
-  const { date, odometer, category, cost, isDiy, description, billPath } = req.body;
-
-  if (!date || odometer == null || !category) {
-    return res.status(400).json({ error: 'Date, odometer, and category are required' });
+  const { value, error } = parseServiceEntry(req.body);
+  if (error) {
+    return res.status(400).json({ error });
   }
-  if (!isValidOdometer(odometer)) {
-    return res.status(400).json({ error: INVALID_ODOMETER });
-  }
-
-  // Only accept a receipt path that points at a file directly inside /uploads.
-  if (billPath && !/^\/uploads\/[\w.-]+$/.test(billPath)) {
-    return res.status(400).json({ error: 'Invalid receipt path' });
-  }
-
   try {
+    // Check the jobs exist before writing anything, so a bad id leaves no log behind.
+    if (value.taskIds && (await unknownTaskIds(value.taskIds)).length) {
+      return res.status(400).json({ error: 'Some of those planner jobs no longer exist' });
+    }
     const result = await dbRun(
       'INSERT INTO maintenance_logs (date, odometer, category, cost, is_diy, description, bill_path) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [date, odometer, category, cost || 0, isDiy ? 1 : 0, description || '', billPath || null]
+      [value.date, value.odometer, value.category, value.cost, value.isDiy, value.description, value.billPath]
     );
-
+    if (value.taskIds) {
+      await setLogTasks(result.id, value.taskIds);
+    }
     await refreshOdometer();
-
     res.json({ id: result.id, success: true });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Edit a log. taskIds, when sent, replaces the jobs it ticks off. A receipt
+// that is replaced or removed is deleted once the row is updated.
+app.put('/api/maintenance/:id', requireAuth, async (req, res) => {
+  const id = idParam(req);
+  const { value, error } = parseServiceEntry(req.body);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  try {
+    const existing = id && await dbGet('SELECT id, bill_path FROM maintenance_logs WHERE id = ?', [id]);
+    if (!existing) {
+      return res.status(404).json({ error: 'Service log not found' });
+    }
+    if (value.taskIds && (await unknownTaskIds(value.taskIds)).length) {
+      return res.status(400).json({ error: 'Some of those planner jobs no longer exist' });
+    }
+    await dbRun(
+      'UPDATE maintenance_logs SET date = ?, odometer = ?, category = ?, cost = ?, is_diy = ?, description = ?, bill_path = ? WHERE id = ?',
+      [value.date, value.odometer, value.category, value.cost, value.isDiy, value.description, value.billPath, id]
+    );
+    if (value.taskIds) {
+      await setLogTasks(id, value.taskIds);
+    }
+    await refreshOdometer();
+    if (existing.bill_path && existing.bill_path !== value.billPath) {
+      deleteUploadFile(existing.bill_path);
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
 app.delete('/api/maintenance/:id', requireAuth, async (req, res) => {
   try {
-    // Delete linked receipt if present. Resolve strictly inside UPLOADS_DIR via
-    // basename() so a crafted bill_path (e.g. "/uploads/../../etc/x") can never
-    // point fs.unlinkSync outside the uploads folder.
     const log = await dbGet('SELECT bill_path FROM maintenance_logs WHERE id = ?', [req.params.id]);
     if (log && log.bill_path) {
-      const fullPath = path.join(UPLOADS_DIR, path.basename(log.bill_path));
-      if (fullPath.startsWith(UPLOADS_DIR) && fs.existsSync(fullPath)) {
-        fs.unlinkSync(fullPath);
-      }
+      deleteUploadFile(log.bill_path);
     }
-
     await dbRun('DELETE FROM maintenance_logs WHERE id = ?', [req.params.id]);
+    await removeLogLinks(req.params.id);
     await refreshOdometer();
     res.json({ success: true });
   } catch (error) {
@@ -330,11 +387,12 @@ app.get('/api/planner', requireAuth, async (req, res) => {
     const status = await dbGet('SELECT current_odometer FROM bike_status WHERE id = 1');
     const currentOdo = status?.current_odometer || 0;
     const tasks = await dbAll('SELECT * FROM maintenance_planner');
-
-    // Due dates, statuses and consumed-life percentages (single source of truth)
+    // Effective baselines (stored or from a linked service log), then due
+    // dates, statuses and consumed-life percentages (single source of truth).
+    const withBaselines = applyLinkedBaselines(tasks, await plannerLinks());
     res.json({
       currentOdometer: currentOdo,
-      tasks: computePlannerTasks(tasks, currentOdo)
+      tasks: computePlannerTasks(withBaselines, currentOdo)
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -422,6 +480,7 @@ app.delete('/api/planner/:id', requireAuth, async (req, res) => {
     if (result.changes === 0) {
       return res.status(404).json({ error: 'Task not found or is a protected factory default' });
     }
+    await removeTaskLinks(req.params.id);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });

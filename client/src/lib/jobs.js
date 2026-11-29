@@ -21,12 +21,14 @@ export function intervalText(task) {
   return 'No interval set';
 }
 
-// "Last done 15 Jun 2026 at 4,800 km", "Last done 15 Aug 2025", "No baseline yet"
+// "Last done 15 Jun 2026 at 4,800 km", "Last done 15 Aug 2025", "No baseline yet".
+// Adds ", from the service log" when a linked service log set the date.
 export function lastDoneText(task) {
+  const source = task.baselineSource === 'log' ? ', from the service log' : '';
   if (task.last_done_date && task.last_done_odometer != null) {
-    return `Last done ${fmtDate(task.last_done_date)} at ${fmtNum(task.last_done_odometer)} km`;
+    return `Last done ${fmtDate(task.last_done_date)} at ${fmtNum(task.last_done_odometer)} km${source}`;
   }
-  if (task.last_done_date) return `Last done ${fmtDate(task.last_done_date)}`;
+  if (task.last_done_date) return `Last done ${fmtDate(task.last_done_date)}${source}`;
   if (task.last_done_odometer != null) return `Last done at ${fmtNum(task.last_done_odometer)} km`;
   return 'No baseline yet';
 }

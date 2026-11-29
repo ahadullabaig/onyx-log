@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Sheet from './Sheet';
 import ConfirmDelete from './ConfirmDelete';
 import { apiFetch } from '../api';
-import { todayLocal, parseNum } from '../lib/format';
+import { fmtDate, fmtNum, todayLocal, parseNum } from '../lib/format';
 
 async function errorFrom(res, fallback) {
   try {
@@ -21,6 +21,8 @@ function CompleteForm({ task, currentOdo, onDone }) {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const isBaseline = task.status === 'Unconfigured';
+  // A linked service log's date wins if it is later than the date picked here.
+  const logIsLater = task.baselineSource === 'log' && date && date < task.last_done_date;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -61,6 +63,11 @@ function CompleteForm({ task, currentOdo, onDone }) {
           <input id="cf-odo" className="input input-lg" type="number" inputMode="numeric" min="0" step="1" value={odo} onChange={e => setOdo(e.target.value)} />
         </div>
       </div>
+      {logIsLater && (
+        <p className="field-hint">
+          Your service log already has this done on {fmtDate(task.last_done_date)}, which is later, so the planner keeps that date. To change it, edit or untick that service in the service log.
+        </p>
+      )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -88,13 +95,19 @@ function optionalCount(value) {
   return Number.isInteger(n) && n > 0 ? n : NaN;
 }
 
+// The last-done fields edit the job's own (stored) baseline, never the date a
+// linked service log supplies, so saving an interval change can't copy a log's
+// date into it.
 function TaskForm({ task, onDone }) {
   const editing = Boolean(task);
+  const hasStored = task && task.manualLastDoneDate !== undefined;
+  const storedDate = task ? (hasStored ? task.manualLastDoneDate : task.last_done_date) : null;
+  const storedOdo = task ? (hasStored ? task.manualLastDoneOdometer : task.last_done_odometer) : null;
   const [name, setName] = useState(task?.task_name ?? '');
   const [km, setKm] = useState(task?.interval_km != null ? String(task.interval_km) : '');
   const [months, setMonths] = useState(task?.interval_months != null ? String(task.interval_months) : '');
-  const [date, setDate] = useState(task?.last_done_date ?? '');
-  const [odo, setOdo] = useState(task?.last_done_odometer != null ? String(task.last_done_odometer) : '');
+  const [date, setDate] = useState(storedDate ?? '');
+  const [odo, setOdo] = useState(storedOdo != null ? String(storedOdo) : '');
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -170,7 +183,14 @@ function TaskForm({ task, onDone }) {
           <input id="tf-odo" className="input" type="number" inputMode="numeric" min="0" step="1" value={odo} placeholder="Odometer" onChange={e => setOdo(e.target.value)} />
         </div>
       </div>
-      <p className="field-hint">Leave the last-done fields blank if you don't know them yet. A job with a km interval needs both a date and a reading before Onyx can count down.</p>
+      {task?.baselineSource === 'log' ? (
+        <p className="field-hint">
+          Right now the last done comes from your service log ({fmtDate(task.last_done_date)}
+          {task.last_done_odometer != null ? ` at ${fmtNum(task.last_done_odometer)} km` : ''}). These fields are the job’s own baseline; Onyx uses whichever is later. To move it earlier, edit or untick that service in the service log.
+        </p>
+      ) : (
+        <p className="field-hint">Leave the last-done fields blank if you don't know them yet. A job with a km interval needs both a date and a reading before Onyx can count down.</p>
+      )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>
