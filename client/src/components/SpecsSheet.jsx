@@ -1,131 +1,149 @@
-import React, { useState } from 'react';
-import { FileText, Settings, AlertCircle } from 'lucide-react';
+import React from 'react';
+import PageHero from './PageHero';
 
-function SpecsSheet() {
-  const [subTab, setSubTab] = useState('technical');
+const SPEC_GROUPS = [
+  {
+    title: 'Engine',
+    items: [
+      { value: '249.07 cc', label: 'Displacement' },
+      { value: 'DOHC single', label: 'Single cylinder, 4-stroke, liquid-cooled' },
+      { value: '72 × 61.1 mm', label: 'Bore and stroke' },
+      { value: '12.5:1', label: 'Compression ratio' },
+      { value: '6-speed', label: 'Quickshifter+ and slipper clutch' }
+    ]
+  },
+  {
+    title: 'Fluids',
+    items: [
+      { value: '1.2 L', label: 'Engine oil, with a filter change' },
+      { value: '15W-50', label: 'Semi-synthetic, JASO MA2' },
+      { value: 'M3.0', label: 'Motorex coolant, OAT' },
+      { value: '15 L', label: 'Fuel tank, about 2.0 L reserve' },
+      { value: 'DOT 4', label: 'Brake fluid, or DOT 5.1' }
+    ]
+  },
+  {
+    title: 'Tyres and chain',
+    items: [
+      { value: '110/70 R17', label: 'Front tyre, radial' },
+      { value: '150/60 R17', label: 'Rear tyre, radial' },
+      { value: '29 psi', label: 'Front pressure, 2.0 bar, solo or two-up' },
+      { value: '32 psi', label: 'Rear pressure, 2.2 bar, solo or two-up' },
+      { value: '5–7 mm', label: 'Chain slack, pushed up toward the swingarm behind the chain slider' }
+    ]
+  }
+];
 
-  const techSpecs = [
-    { category: 'Engine & Performance', specs: [
-      { name: 'Displacement', val: '249.07 cc' },
-      { name: 'Engine Type', val: 'Single cylinder, 4-stroke, liquid-cooled, DOHC' },
-      { name: 'Maximum Power', val: '31 PS (30.57 HP) @ 9,250 rpm' },
-      { name: 'Maximum Torque', val: '25 Nm @ 7,250 rpm' },
-      { name: 'Bore x Stroke', val: '72 mm x 61.1 mm' },
-      { name: 'Compression Ratio', val: '12.5:1' }
-    ]},
-    { category: 'Fluids & Capacities', specs: [
-      { name: 'Engine Oil Capacity', val: '1.2 Liters (with oil filter replacement)' },
-      { name: 'Engine Oil Viscosity', val: 'SAE 15W-50 (Semi-Synthetic, JASO MA2)' },
-      { name: 'Coolant Type', val: 'Motorex Coolant M3.0 (Organic Acid Technology / OAT)' },
-      { name: 'Fuel Tank Capacity', val: '15 Liters (approx. 2.0L reserve)' },
-      { name: 'Brake Fluid Spec', val: 'DOT 4 / DOT 5.1' }
-    ]},
-    { category: 'Chassis & Tyres', specs: [
-      { name: 'Front Tyre Size', val: '110/70 R17 (Radial)' },
-      { name: 'Rear Tyre Size', val: '150/60 R17 (Radial)' },
-      { name: 'Front Tyre Pressure', val: '29 PSI / 2.0 bar (solo and with passenger)' },
-      { name: 'Rear Tyre Pressure', val: '32 PSI / 2.2 bar (solo and with passenger)' },
-      { name: 'Chain Tension', val: '5 mm - 7 mm (chain pushed up toward the swingarm, behind the chain slider)' },
-      { name: 'Transmission', val: '6-speed with Quickshifter+ & slipper clutch' }
-    ]}
-  ];
+// Tightening torques in Nm, grouped by the job you'd be doing.
+const TORQUES = [
+  {
+    job: 'Oil change',
+    rows: [
+      { part: 'Engine oil drain plug', thread: 'M24 × 1.5', nm: '12.5' },
+      { part: 'Small oil screen plug', thread: 'M17 × 1.5', nm: '11' },
+      { part: 'Oil filter cover screws', thread: 'M6', nm: '9' },
+      { part: 'Oil level sight glass screw', thread: 'Sight glass', nm: '10' }
+    ]
+  },
+  {
+    job: 'Wheels and chain',
+    rows: [
+      { part: 'Rear axle nut', thread: 'M16', nm: '100' },
+      { part: 'Front axle bolt', thread: 'M24', nm: '45' },
+      { part: 'Chain tensioner locknuts', thread: 'M8', nm: '16' }
+    ]
+  },
+  {
+    job: 'Brakes',
+    rows: [
+      { part: 'Front brake caliper bolts', thread: 'M8', nm: '29' },
+      { part: 'Rear brake caliper bracket bolt', thread: 'M10', nm: '45' }
+    ]
+  },
+  {
+    job: 'Ignition',
+    rows: [{ part: 'Spark plug', thread: 'M10 × 1', nm: '11' }]
+  }
+];
 
-  const torqueSpecs = [
-    { part: 'Engine oil drain plug (M24x1.5)', val: '12.5 Nm (9.2 lb-ft)' },
-    { part: 'Small oil screen plug (M17x1.5)', val: '11 Nm (8.1 lb-ft)' },
-    { part: 'Oil filter cover screws (M6)', val: '9 Nm (6.6 lb-ft)' },
-    { part: 'Rear axle nut (M16)', val: '100 Nm (73.8 lb-ft)' },
-    { part: 'Front axle bolt (M24)', val: '45 Nm (33.2 lb-ft)' },
-    { part: 'Chain tensioner locknuts (M8)', val: '16 Nm (11.8 lb-ft)' },
-    { part: 'Spark plug (M10x1)', val: '11 Nm (8.1 lb-ft)' },
-    { part: 'Front brake caliper bolts (M8)', val: '29 Nm (21.4 lb-ft)' },
-    { part: 'Rear brake caliper bracket bolt (M10)', val: '45 Nm (33.2 lb-ft)' },
-    { part: 'Engine oil level sight glass screw', val: '10 Nm (7.4 lb-ft)' }
-  ];
+const MOST_USED = [
+  { part: 'Oil drain plug', nm: '12.5' },
+  { part: 'Rear axle nut', nm: '100' },
+  { part: 'Chain locknuts', nm: '16' }
+];
 
+function SpecsSheet({ nav }) {
   return (
-    <div>
-      <div className="dashboard-header">
-        <div>
-          <h1 className="page-title">Specifications Cheat Sheet</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>KTM Duke 250 Gen 3 (2025+) manufacturer guidelines and technical reference.</p>
+    <>
+      <PageHero
+        nav={nav}
+        title="Specs"
+        caption="Peak power at 9,250 rpm. 25 Nm of torque at 7,250 rpm."
+        value="31"
+        unit="PS"
+        plate={
+          <aside className="plate" aria-labelledby="specs-plate">
+            <h2 id="specs-plate" className="plate-title">Most used torques</h2>
+            <div>
+              {MOST_USED.map(t => (
+                <div key={t.part} className="plate-row">
+                  <span className="plate-row-name">{t.part}</span>
+                  <span className="plate-row-value">{t.nm}<small>Nm</small></span>
+                </div>
+              ))}
+            </div>
+          </aside>
+        }
+      />
+
+      <div className="page-body">
+        <div className="spec-groups">
+          {SPEC_GROUPS.map(group => (
+            <section key={group.title} aria-labelledby={`spec-${group.title}`}>
+              <div className="section-head">
+                <h2 id={`spec-${group.title}`} className="label-title">{group.title}</h2>
+              </div>
+              <dl>
+                {group.items.map(item => (
+                  <div key={item.label} className="spec-item">
+                    <dt className="spec-value">{item.value}</dt>
+                    <dd className="spec-label">{item.label}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
         </div>
-      </div>
 
-      <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-metal)', paddingBottom: '1rem', marginBottom: '2rem' }}>
-        <button 
-          className={`btn ${subTab === 'technical' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setSubTab('technical')}
-          style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem' }}
-        >
-          <FileText className="btn-icon" />
-          Technical Specs
-        </button>
-        <button 
-          className={`btn ${subTab === 'torque' ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setSubTab('torque')}
-          style={{ padding: '0.5rem 1.25rem', fontSize: '0.85rem' }}
-        >
-          <Settings className="btn-icon" />
-          Torque Specifications
-        </button>
-      </div>
-
-      {subTab === 'technical' ? (
-        <div className="specs-grid">
-          {techSpecs.map((cat, idx) => (
-            <div key={idx} className="card" style={{ gridColumn: 'span 12' }}>
-              <h2 style={{ fontFamily: 'var(--heading)', fontSize: '1.2rem', color: 'var(--text-primary)', borderBottom: '1px solid var(--border-metal)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>
-                {cat.category}
-              </h2>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {cat.specs.map((spec, specIdx) => (
-                  <div key={specIdx} className="spec-item">
-                    <span className="spec-name">{spec.name}</span>
-                    <span className="spec-val">{spec.val}</span>
+        <section aria-labelledby="specs-torque">
+          <div className="section-head">
+            <h2 id="specs-torque" className="section-title">Tightening torques</h2>
+            <p className="section-note">Grouped by job. All values in Nm.</p>
+          </div>
+          <div className="torque-groups">
+            {TORQUES.map(group => (
+              <div key={group.job}>
+                <h3 className="torque-job">{group.job}</h3>
+                {group.rows.map(row => (
+                  <div key={row.part} className="torque-row">
+                    <span className="torque-part">
+                      <strong>{row.part}</strong>
+                      <span>{row.thread}</span>
+                    </span>
+                    <span className="torque-nm">{row.nm}</span>
                   </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="card col-12">
-          <h2 style={{ fontFamily: 'var(--heading)', fontSize: '1.2rem', color: 'var(--text-primary)', borderBottom: '1px solid var(--border-metal)', paddingBottom: '0.5rem', marginBottom: '1.25rem' }}>
-            Common Tightening Torques (Nm)
-          </h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
-            Use these manufacturer specification torque values when doing DIY service tasks to avoid over-tightening or stripping aluminum engine threads.
-          </p>
-
-          <div className="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th>Fastener / Connection Part</th>
-                  <th style={{ textAlign: 'right' }}>Torque Spec</th>
-                </tr>
-              </thead>
-              <tbody>
-                {torqueSpecs.map((spec, idx) => (
-                  <tr key={idx}>
-                    <td style={{ fontWeight: '500' }}>{spec.part}</td>
-                    <td style={{ textAlign: 'right', fontFamily: 'var(--mono)', fontWeight: 'bold' }}>{spec.val}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            ))}
           </div>
+        </section>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '1.5rem', padding: '1rem', border: '1px solid var(--border-metal)', borderRadius: '8px', backgroundColor: 'rgba(245, 158, 11, 0.03)', borderColor: 'rgba(245, 158, 11, 0.2)' }}>
-            <AlertCircle style={{ color: 'var(--color-warning)', flexShrink: 0 }} />
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              <strong>DIY Tip:</strong> Always replace copper sealing washers on the oil drain plugs and lubricate the O-ring of the new oil filter with fresh engine oil before fastening and torquing.
-            </span>
-          </div>
-        </div>
-      )}
-    </div>
+        <section className="tipband" aria-labelledby="specs-tip">
+          <h2 id="specs-tip" className="tipband-title">Oil change tip</h2>
+          <p>Fit a new copper washer on the drain plug, and wipe fresh oil on the new filter’s O-ring before you torque anything down.</p>
+        </section>
+      </div>
+    </>
   );
 }
 

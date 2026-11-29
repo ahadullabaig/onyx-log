@@ -2,41 +2,37 @@
 
 A premium, localized, full-stack companion application designed specifically for tracking the maintenance logs, fuel efficiency, and technical specifications of the **KTM Duke 250 Gen 3 (2025+)** motorcycle. 
 
-The application is built with the custom **"Trellis" Design System** (an obsidian-black, coolant-ice, and brand KTM orange HUD theme) to match the high-performance racing instrument cluster aesthetic of the machine. It operates entirely on your local machine with zero external cloud dependencies, storing data in an offline-first SQLite database and saving maintenance receipts directly to your local storage.
+The interface uses the **"Livery dark"** design: a black page with one orange slab per screen, race-poster type, and one giant number leading each page. Data lives in a SQLite database and receipts are saved as files next to it.
 
 ---
 
 ## Key Features
 
-### 1. Garage Dashboard
-*   **Active Status Odometer**: Displays current odometer reading, total accumulated expenses (fuel vs. maintenance), and overall average fuel economy.
-*   **Maintenance Priority Alerts**: Summarizes the top 3 most urgent tasks (Overdue or Due Soon) from your periodic checklist with visual hazard badges (red, amber, or ice blue) and a direct link to the Planner panel.
-*   **Interactive Telemetry Widgets**: 
-    *   *Spending Breakdown*: Graphical bar charts representing costs by service categories and fuel expenditure.
-    *   *Cost Split Donut*: Interactive SVG donut chart detailing fuel versus general service ratios.
-    *   *Recent Activity*: Chronological event feed displaying recent refuels and repairs.
-*   **Quick Odometer Sync**: A simple form widget to update the bike's primary odometer reading after rides (instantly synchronizing all planner status thresholds).
+### 1. Dashboard
+*   **Odometer up front**: The page leads with the current reading; update it from the header (lowering it fixes a mistyped reading).
+*   **Overdue jobs**: Every overdue planner job, most overdue first, with a one-tap **Mark done**.
+*   **Fuel and money**: Average km/L with the last nine tanks as bars, total spend, cost per km and the fuel/service split.
+*   **Coming up**: The next three jobs, plus a prompt for jobs that still need a baseline.
 
-### 2. Fuel Mileage Log
-*   **Log Entries**: Date, odometer reading, liters filled, price per liter, and total cost.
-*   **Smart Fuel Economy Calculation**: Automatically computes **km/L** using the standard **full-to-full** fill-up method (total distance run between full fills divided by fuel added). Handles partial fills by carrying over the volume.
-*   **Custom SVG Mileage Graph**: Interactive, lightweight line-chart plotting fuel economy trends over time with hover-activated data data tooltips. No heavy external graphing packages are used.
+### 2. Fuel
+*   **Log a fill-up**: Litres, amount paid, odometer, date, and full tank or top-up. While you type, it shows the km/L this tank will record.
+*   **Full-to-full km/L**: Distance between full tanks divided by the litres put in, with top-up litres carried into the next full tank. With only partial fills it falls back to an estimate, shown as such.
+*   **Highlights and history**: Best and latest tank, range on a full tank, fuel price trend, bars for the last 12 full tanks against your average, and the full history.
 
-### 3. Maintenance Timeline & Receipt Storage
-*   **Comprehensive Log Forms**: Categorized logs (Engine Oil, Chain Maintenance, Coolant, Air Filter, Brake Pads, Tires, Spark Plug, Accessories & Mods, Other Repairs) with cost and DIY vs. Workshop toggle details.
-*   **Multer Receipt Upload**: Integrated drag-and-drop file uploader zone that accepts PNG, JPEG, JPG, and PDF receipts, saving files locally on your computer.
-*   **Interactive Receipt Viewer**: Native HTML5 `<dialog>` modals with backdrop blur and light-dismiss fallback (clicking outside the modal closes it) to view receipt scans or PDFs side-by-side with log details.
-*   **Orphan Attachment Guard**: Background cleanup logic erases temporary files from disk if the maintenance log form is closed or aborted before saving.
+### 3. Service log and receipts
+*   **Quick log**: One tap starts a chain lube, oil change or brake pad entry with today's date and your odometer filled in.
+*   **Receipts**: Drop or pick a PNG, JPG or PDF bill; it uploads first and attaches when you save. Closing the form without saving deletes the upload, and deleting a job deletes its receipt.
+*   **Where the money went**: Spend by category and a count of the jobs you did yourself.
 
-### 4. Maintenance Planner & Checklist
-*   **Categorized Checklists**: Dynamically groups tasks into logical folders: **CHAIN CARE** (⛓), **ENGINE & COOLING** (🛢), **BRAKES** (🛑), **TYRES** (🛞), **SUSPENSION** (🔧), and **ELECTRICAL** (🔋) to match typical service workflows.
-*   **Dual-Interval Consumption Indicators**: Supports mileage intervals, time-based intervals (months), or both. Renders premium horizontal progress bars showing the exact percentage consumed.
+### 4. Maintenance Planner
+*   **Three groups**: Overdue (most overdue first), Coming up (with how much of each interval is used), and No baseline yet.
+*   **Dual intervals**: A job can be due by km, by months, or by whichever comes first.
 *   **Preconfigured Factory Defaults**: Pre-populated with 14 tasks following the KTM Duke 250 (2024+) owner's manual schedule (e.g. Engine Oil at 7,500 km/12 months, Air Filter Replacement and Bearing Play Check at 7,500 km, Spark Plug Replacement and Valve Clearance Check at 15,000 km, Brake Fluid at 24 months, Coolant at 48 months), plus common-practice items like Chain Clean & Lube at 500 km/1 month and Brake Pad Inspection at 5,000 km/6 months. Existing databases are migrated to these defaults on startup without touching user-edited tasks.
-*   **Interactive Baselines & Custom Tasks**: Setup/edit completion milestones using dialog forms, mark tasks completed, or add/delete custom user-defined maintenance tasks.
+*   **Baselines and custom jobs**: Set when a job was last done, mark jobs done, edit intervals, and add or delete your own jobs.
 
-### 5. Technical Specs & Tightening Torques
-*   **Technical Cheat Sheet**: Fluid capacity references (e.g., 1.2L 15W-50 JASO MA2 engine oil, Motorex M3.0 OAT coolant), tyre dimensions, and factory chain tension.
-*   **Torque Reference Card**: Mapped torque values in Newton-meters (Nm) for common garage tasks (rear axle nut, oil drain plugs, caliper bolts, spark plugs) to ensure safe DIY servicing without damaging soft aluminum threads.
+### 5. Specs and torques
+*   **Specs sheet**: Engine, fluids (1.2 L 15W-50 JASO MA2, Motorex M3.0 coolant), tyres, pressures and chain slack.
+*   **Torques by job**: Tightening torques in Nm grouped by the job you're doing (oil change, wheels and chain, brakes, ignition).
 
 ---
 
@@ -65,8 +61,17 @@ onyx-log/
         ├── main.jsx         # App bootstrapping
         ├── App.jsx          # Auth gate, tab navigation and root state controller
         ├── api.js           # Auth-aware fetch client (token + 401 handling)
-        ├── index.css        # CSS Custom Design system (Trellis theme)
+        ├── index.css        # "Livery dark" design system (tokens + classes)
+        ├── lib/             # Formatting, planner wording/ordering, fuel highlights, nav
         └── components/
+            ├── PageHero.jsx         # Orange slab, nav, two-tone number, race plate
+            ├── TabBar.jsx           # Phone bottom navigation
+            ├── Sheet.jsx            # Native <dialog> wrapper
+            ├── ConfirmDelete.jsx    # Inline two-step delete
+            ├── EconomyBars.jsx      # km/L bar chart
+            ├── FuelForm.jsx         # Fill-up form with live km/L
+            ├── TaskSheets.jsx       # Mark done / baseline / add / edit planner jobs
+            ├── OdometerSheet.jsx
             ├── Login.jsx            # Access-code gate
             ├── Dashboard.jsx
             ├── FuelLog.jsx
@@ -255,19 +260,12 @@ All API requests are sent to the local server at `http://localhost:5000/api/*`.
 
 ---
 
-## Color Palette & Aesthetic Guidelines
+## Design: "Livery dark"
 
-The app's styling uses pure **Vanilla CSS** (defined in `client/src/index.css`) utilizing the custom **"Trellis" Design System** tokens:
+Plain CSS in `client/src/index.css`, as tokens on `:root` plus component classes.
 
-- **Theme Background**: Deep obsidian-black (`#0a0a0c`) preventing browser light flashes, using radial gradients.
-- **Card Styling**: Charcoal-grey anodized graphite panels (`#131417` and `#171920`) with 1px border styling (`#24262d`).
-- **Identity Accent**: Brand KTM Orange (`#ff5a0a`) for keylines and active components.
-- **Status Indicators (Cold → Hot)**: 
-  - *Coolant Ice* (`rgb(79, 163, 209)`): Optimal/cool state and metrics highlight.
-  - *Caution Amber* (`#ffb020`): Advisory warnings.
-  - *Critical Red* (`#ff2e2e`): Immediate action alerts.
-- **Typography**: 
-  - *Cockpit Headers*: `Chakra Petch`
-  - *Telemetry Data*: `IBM Plex Mono`
-  - *General Body*: `IBM Plex Sans`
-- **Micro-Animations**: Staggered ECU Boot card entries, glowing SVG status rings, and smooth transition backdrops.
+- **Page and slab**: True black page (`#000`). Each screen opens with an orange slab (`#ff5a00`) cut on a diagonal, holding the header and the page's one giant number. The number is drawn twice and clipped, so it is black on the slab and orange where it crosses onto the page.
+- **Colour rules**: Orange marks what is overdue, the main action, or the number you came for. Everything else is white (`#fff`), with grey (`#a3a3a3`) for secondary text. Overdue lists are ruled in orange; other rows in dark grey (`#2e2e2e`).
+- **Type**: Archivo throughout, using its width axis: expanded black italic for numbers, condensed for headings, normal width for text.
+- **Shapes**: Slanted (skewed) buttons and tags, a rotated "race plate" card for each page's key action or summary, and thick rules instead of boxed cards.
+- **Phones**: A fixed bottom tab bar replaces the header nav, lists stack instead of scrolling sideways, and dialogs open full-screen.
