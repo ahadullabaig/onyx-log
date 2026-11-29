@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { LayoutDashboard, Fuel, Wrench, FileText, LogOut, Calendar } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Dashboard from './components/Dashboard';
 import FuelLog from './components/FuelLog';
 import MaintenanceLog from './components/MaintenanceLog';
+import MaintenancePlanner from './components/MaintenancePlanner';
 import SpecsSheet from './components/SpecsSheet';
 import Login from './components/Login';
-import MaintenancePlanner from './components/MaintenancePlanner';
+import TabBar from './components/TabBar';
 import { apiFetch, getToken, setToken, clearToken, UNAUTHORIZED_EVENT } from './api';
 
 const EMPTY_DASHBOARD = {
@@ -17,15 +17,18 @@ const EMPTY_DASHBOARD = {
   averageMileage: 0,
   isEstimatedMileage: false
 };
+const EMPTY_PLANNER = { currentOdometer: 0, tasks: [] };
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
+  // Why the current tab was opened, e.g. 'log' to focus the fill-up form.
+  const [intent, setIntent] = useState(null);
   const [authToken, setAuthToken] = useState(getToken());
   const [dashboardData, setDashboardData] = useState(EMPTY_DASHBOARD);
   const [fuelLogs, setFuelLogs] = useState([]);
   const [maintenanceLogs, setMaintenanceLogs] = useState([]);
-  const [plannerData, setPlannerData] = useState({ currentOdometer: 0, tasks: [] });
-  const [loading, setLoading] = useState(true);
+  const [plannerData, setPlannerData] = useState(EMPTY_PLANNER);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(null);
 
   // Drop back to the login screen when apiFetch reports the token was rejected.
@@ -35,225 +38,132 @@ function App() {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
-      setLoading(true);
       setError(null);
-
       const [dashRes, fuelRes, maintRes, plannerRes] = await Promise.all([
         apiFetch('/api/dashboard'),
         apiFetch('/api/fuel'),
         apiFetch('/api/maintenance'),
         apiFetch('/api/planner')
       ]);
-
       if (!dashRes.ok || !fuelRes.ok || !maintRes.ok || !plannerRes.ok) {
-        throw new Error('Failed to fetch data from the server.');
+        throw new Error('The server answered with an error.');
       }
-
-      const dashData = await dashRes.json();
-      const fuelData = await fuelRes.json();
-      const maintData = await maintRes.json();
-      const plannerVal = await plannerRes.json();
-
+      const [dashData, fuelData, maintData, plannerVal] = await Promise.all([
+        dashRes.json(), fuelRes.json(), maintRes.json(), plannerRes.json()
+      ]);
       setDashboardData(dashData);
       setFuelLogs(fuelData);
       setMaintenanceLogs(maintData);
       setPlannerData(plannerVal);
+      setLoaded(true);
     } catch (err) {
       console.error(err);
       setError(err.message);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (authToken) {
-      fetchData();
-    }
-  }, [authToken]);
+    if (authToken) fetchData();
+  }, [authToken, fetchData]);
+
+  const go = useCallback((tab, nextIntent = null) => {
+    setActiveTab(tab);
+    setIntent(nextIntent);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
 
   const handleLoginSuccess = (token) => {
     setToken(token);
     setAuthToken(token);
   };
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     clearToken();
     setAuthToken(null);
+    setLoaded(false);
+    setActiveTab('dashboard');
     setDashboardData(EMPTY_DASHBOARD);
     setFuelLogs([]);
     setMaintenanceLogs([]);
-    setPlannerData({ currentOdometer: 0, tasks: [] });
-  };
-
-  const renderContent = () => {
-    if (loading && !dashboardData.currentOdometer) {
-      return (
-        <div style={{ display: 'flex', flex: '1', justifyContent: 'center', alignItems: 'center', height: '60vh', fontFamily: 'var(--mono)' }}>
-          LOADING METRICS...
-        </div>
-      );
-    }
-
-    if (error) {
-      return (
-        <div className="card" style={{ gridColumn: 'span 12', marginTop: '2rem', borderColor: 'var(--color-danger)' }}>
-          <h3 style={{ color: 'var(--color-danger)', marginBottom: '0.5rem', fontFamily: 'var(--heading)' }}>Connection Error</h3>
-          <p style={{ color: 'var(--text-secondary)' }}>Could not connect to the local server. Make sure the backend server is running on port 5000.</p>
-          <button className="btn btn-secondary" onClick={fetchData} style={{ marginTop: '1rem' }}>Retry Connection</button>
-        </div>
-      );
-    }
-
-    switch (activeTab) {
-      case 'dashboard':
-        return (
-          <Dashboard
-            data={dashboardData}
-            refresh={fetchData}
-            fuelLogs={fuelLogs}
-            maintLogs={maintenanceLogs}
-            plannerData={plannerData}
-            setActiveTab={setActiveTab}
-          />
-        );
-      case 'fuel':
-        return (
-          <FuelLog
-            logs={fuelLogs}
-            refresh={fetchData}
-            currentOdo={dashboardData.currentOdometer}
-          />
-        );
-      case 'maintenance':
-        return (
-          <MaintenanceLog
-            logs={maintenanceLogs}
-            refresh={fetchData}
-            currentOdo={dashboardData.currentOdometer}
-          />
-        );
-      case 'planner':
-        return (
-          <MaintenancePlanner
-            data={plannerData}
-            refresh={fetchData}
-            currentOdo={dashboardData.currentOdometer}
-          />
-        );
-      case 'specs':
-        return <SpecsSheet />;
-      default:
-        return (
-          <Dashboard
-            data={dashboardData}
-            refresh={fetchData}
-            fuelLogs={fuelLogs}
-            maintLogs={maintenanceLogs}
-            plannerData={plannerData}
-            setActiveTab={setActiveTab}
-          />
-        );
-    }
-  };
+    setPlannerData(EMPTY_PLANNER);
+  }, []);
 
   if (!authToken) {
     return <Login onLoginSuccess={handleLoginSuccess} />;
   }
 
-  return (
-    <div className="app-container">
-      {/* Sidebar Navigation */}
-      <aside className="sidebar">
-        <div className="brand">
-          <h1 className="brand-title">KTM Duke 250</h1>
-          <span className="brand-subtitle">Gen III Companion</span>
-        </div>
-
-        <nav style={{ flexGrow: 1 }}>
-          <ul className="nav-menu">
-            <li>
-              <button
-                className={`nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
-                onClick={() => setActiveTab('dashboard')}
-                style={{ background: 'none', width: '100%', textAlign: 'left' }}
-              >
-                <LayoutDashboard className="nav-icon" />
-                Dashboard
-              </button>
-            </li>
-            <li>
-              <button
-                className={`nav-item ${activeTab === 'fuel' ? 'active' : ''}`}
-                onClick={() => setActiveTab('fuel')}
-                style={{ background: 'none', width: '100%', textAlign: 'left' }}
-              >
-                <Fuel className="nav-icon" />
-                Fuel Mileage
-              </button>
-            </li>
-            <li>
-              <button
-                className={`nav-item ${activeTab === 'maintenance' ? 'active' : ''}`}
-                onClick={() => setActiveTab('maintenance')}
-                style={{ background: 'none', width: '100%', textAlign: 'left' }}
-              >
-                <Wrench className="nav-icon" />
-                Maintenance Log
-              </button>
-            </li>
-            <li>
-              <button
-                className={`nav-item ${activeTab === 'planner' ? 'active' : ''}`}
-                onClick={() => setActiveTab('planner')}
-                style={{ background: 'none', width: '100%', textAlign: 'left' }}
-              >
-                <Calendar className="nav-icon" />
-                Maintenance Planner
-              </button>
-            </li>
-            <li>
-              <button
-                className={`nav-item ${activeTab === 'specs' ? 'active' : ''}`}
-                onClick={() => setActiveTab('specs')}
-                style={{ background: 'none', width: '100%', textAlign: 'left' }}
-              >
-                <FileText className="nav-icon" />
-                Specifications
-              </button>
-            </li>
-          </ul>
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="bike-card-mini">
-            <span className="bike-name">Onyx</span>
-            <div className="bike-odo">
-              <span className="bike-odo-label">ODOMETER</span>
-              <span>
-                {dashboardData.currentOdometer.toLocaleString()}{' '}
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>KM</span>
-              </span>
-            </div>
+  if (!loaded) {
+    return (
+      <main className="screen-state">
+        <p className="screen-title">{error ? 'No connection' : 'ONYX'}</p>
+        <p className="screen-text" role={error ? 'alert' : 'status'}>
+          {error
+            ? 'Onyx could not reach its server. Check that it is running, then try again.'
+            : 'Loading your log…'}
+        </p>
+        {error && (
+          <div className="form-actions">
+            <button type="button" className="btn btn-primary" onClick={fetchData}><span>Try again</span></button>
+            <button type="button" className="btn btn-ghost" onClick={handleLogout}><span>Log out</span></button>
           </div>
-          <button
-            className="nav-item logout-btn"
-            onClick={handleLogout}
-            aria-label="Logout"
-          >
-            <LogOut className="nav-icon" />
-            <span className="logout-label">LOGOUT</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Panel */}
-      <main className="main-content">
-        {renderContent()}
+        )}
       </main>
-    </div>
+    );
+  }
+
+  const nav = { active: activeTab, go, logout: handleLogout };
+  const odo = dashboardData.currentOdometer;
+
+  let page;
+  switch (activeTab) {
+    case 'fuel':
+      page = (
+        <FuelLog
+          nav={nav}
+          logs={fuelLogs}
+          average={dashboardData.averageMileage}
+          isEstimated={dashboardData.isEstimatedMileage}
+          currentOdo={odo}
+          refresh={fetchData}
+          intent={intent}
+        />
+      );
+      break;
+    case 'maintenance':
+      page = <MaintenanceLog nav={nav} logs={maintenanceLogs} currentOdo={odo} refresh={fetchData} />;
+      break;
+    case 'planner':
+      page = <MaintenancePlanner nav={nav} data={plannerData} currentOdo={odo} refresh={fetchData} />;
+      break;
+    case 'specs':
+      page = <SpecsSheet nav={nav} />;
+      break;
+    default:
+      page = (
+        <Dashboard
+          nav={nav}
+          data={dashboardData}
+          fuelLogs={fuelLogs}
+          maintLogs={maintenanceLogs}
+          plannerData={plannerData}
+          refresh={fetchData}
+        />
+      );
+  }
+
+  return (
+    <>
+      <main>{page}</main>
+      <TabBar active={activeTab} go={go} />
+      {error && (
+        <div className="toast" role="alert">
+          <span>Could not refresh your data.</span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={fetchData}><span>Retry</span></button>
+        </div>
+      )}
+    </>
   );
 }
 

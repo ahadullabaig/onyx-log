@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { KeyRound, Lock, AlertCircle } from 'lucide-react';
 
+// The access-code screen. Uses raw fetch (not apiFetch): there is no token yet,
+// and a 401 here means a wrong code, not an expired session.
 function Login({ onLoginSuccess }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -12,80 +13,54 @@ function Login({ onLoginSuccess }) {
 
     setError(null);
     setLoading(true);
-
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })
       });
-
-      const data = await res.json();
-
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Authentication failed');
+        throw new Error(res.status === 401 ? 'That code is not right. Try again.' : data.error || 'Could not sign in. Try again.');
       }
-
       onLoginSuccess(data.token);
     } catch (err) {
-      setError(err.message);
+      setError(err.message === 'Failed to fetch' ? 'Could not reach the server. Check that it is running.' : err.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="login-screen">
-      <div className="login-mesh" />
-      <div className="login-card card">
-        <div className="brand" style={{ borderBottom: 'none', marginBottom: '1.5rem', textAlign: 'center', alignItems: 'center' }}>
-          <h1 className="brand-title" style={{ fontSize: '1.8rem' }}>Onyx Cockpit</h1>
-          <span className="brand-subtitle">Diagnostics Lock</span>
-        </div>
-
-        <div className="login-icon-wrap">
-          <KeyRound className="login-lock-icon" />
-        </div>
-
-        <form onSubmit={handleSubmit} style={{ width: '100%' }}>
-          <div className="form-group" style={{ position: 'relative' }}>
-            <label htmlFor="password-input" style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', letterSpacing: '1px' }}>
-              ACCESS CODE REQUIRED
-            </label>
-            <div style={{ position: 'relative' }}>
-              <input
-                id="password-input"
-                type="password"
-                placeholder="Enter Access Key..."
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={loading}
-                autoFocus
-                required
-                style={{ paddingLeft: '2.5rem', letterSpacing: password ? '0.3em' : 'normal' }}
-              />
-              <Lock style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', width: '16px', height: '16px', color: 'var(--text-muted)' }} />
-            </div>
-          </div>
-
-          {error && (
-            <div className="login-error-alert">
-              <AlertCircle style={{ width: '16px', height: '16px', flexShrink: 0 }} />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ width: '100%', marginTop: '1.25rem', padding: '0.8rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}
-            disabled={loading}
-          >
-            {loading ? 'INITIALIZING LINK...' : 'ENGAGE COCKPIT'}
-          </button>
-        </form>
+    <main className="login">
+      <span className="login-ghost" aria-hidden="true">250</span>
+      <div className="login-head">
+        <h1 className="login-mark">ONYX</h1>
+        <p className="login-tag">The log for one Duke 250. Fuel, service and what is due next.</p>
       </div>
-    </div>
+      <div className="login-band" aria-hidden="true" />
+      <form className="login-form" onSubmit={handleSubmit}>
+        <label className="field-label" htmlFor="login-code">Access code</label>
+        <input
+          id="login-code"
+          className="input input-lg"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Enter your code"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={loading}
+          autoFocus
+          required
+        />
+        {error
+          ? <p className="form-error" role="alert">{error}</p>
+          : <p className="field-hint">You stay signed in on this device for 30 days.</p>}
+        <button type="submit" className="btn btn-primary btn-block" disabled={loading || !password}>
+          <span>{loading ? 'Unlocking…' : 'Unlock'}</span>
+        </button>
+      </form>
+    </main>
   );
 }
 
