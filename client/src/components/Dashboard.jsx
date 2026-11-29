@@ -130,7 +130,9 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
                   <span className="figure-num">{avg.toFixed(1)}</span>
                   <span className="figure-unit">km/L average{data.isEstimatedMileage ? ', estimated' : ''}</span>
                 </div>
-                {fuel.best && fuel.latest && (
+                {data.isEstimatedMileage ? (
+                  <p className="bars-legend">An estimate from partial fills. Exact km/L needs at least two full tanks.</p>
+                ) : fuel.best && fuel.latest && (
                   <p className="bars-legend">
                     Best tank {fuel.best.mileage.toFixed(1)} km/L at {fmtNum(fuel.best.odometer)} km. Latest {fuel.latest.mileage.toFixed(1)} km/L.
                   </p>

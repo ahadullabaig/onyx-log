@@ -421,11 +421,28 @@ a { color: inherit; }
   border-bottom: 4px solid var(--text);
 }
 .bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
-.bar-value { text-align: center; font-size: 14px; font-weight: 800; font-style: italic; }
+/* Values sit above the dashed average line on a black backing, so the line
+   runs behind them instead of through them. */
+.bar-value {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  padding: 0 4px;
+  background: #000;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  font-style: italic;
+}
 .bar-fill { background: #ededed; }
 .bar.is-latest .bar-fill { background: var(--slab); }
 .bar.is-latest .bar-value { color: var(--slab); }
 .bar.is-estimate .bar-fill { background: transparent; border: 3px solid #ededed; border-bottom: 0; }
+.bar.is-latest.is-estimate .bar-fill { border-color: var(--slab); }
+/* The average's label lives in a gutter right of the last bar, centred on
+   the line's end. The x-axis keeps the same gutter so labels stay aligned. */
+.bars.has-avg,
+.bars-x.has-avg { padding-right: 84px; }
 .bars-avg {
   position: absolute;
   left: 0;
@@ -436,13 +453,15 @@ a { color: inherit; }
 }
 .bars-avg span {
   position: absolute;
-  left: 0;
-  bottom: 4px;
-  padding: 2px 8px;
+  top: 0;
+  right: 0;
+  padding-left: 8px;
   background: #000;
   font-size: 14px;
   font-weight: 800;
   font-style: italic;
+  white-space: nowrap;
+  transform: translateY(calc(-50% - 1.5px));
 }
 .bars-x {
   display: grid;
@@ -890,7 +909,10 @@ textarea.input:focus-visible { border-color: var(--slab); }
   .upnext-num { font-size: 44px; }
 
   .bars { height: 200px; gap: 5px; }
-  .bar-value { font-size: 10px; }
+  .bar-value { padding: 0 2px; font-size: 10px; }
+  .bars.has-avg,
+  .bars-x.has-avg { padding-right: 62px; }
+  .bars-avg span { padding-left: 6px; font-size: 12px; }
   .bars-x { gap: 5px; font-size: 10px; }
   .bars-x span:not(:first-child):not(:last-child) { visibility: hidden; }
 
