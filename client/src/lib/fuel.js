@@ -32,7 +32,17 @@ export function fuelSummary(logs = []) {
     }
   }
 
-  return { byOdo, withMileage, best, latest, first, last, priceChange, lastFull, carried };
+  const fullCount = byOdo.filter(l => l.full_tank === 1).length;
+
+  return { byOdo, withMileage, best, latest, first, last, priceChange, lastFull, carried, fullCount };
+}
+
+// "1.2 above your average", or "Level with your average" when both show the
+// same figure to one decimal place.
+export function versusAverage(value, average) {
+  const diff = Math.round(value * 10) / 10 - Math.round(average * 10) / 10;
+  if (Math.abs(diff) < 0.05) return 'Level with your average';
+  return `${Math.abs(diff).toFixed(1)} ${diff > 0 ? 'above' : 'below'} your average`;
 }
 
 // km/L this fill would record if saved as a full tank, or null when it can't

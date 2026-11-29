@@ -4,6 +4,8 @@ import { fmtNum } from '../lib/format';
 
 // km/L for the most recent tanks as bars, scaled to the data, with the overall
 // average as a dashed line. Outlined bars are estimates (partial fills only).
+// The average's label sits in a gutter right of the bars so it can't land on
+// a bar's value, which is common when every tank is close to the average.
 // logs: entries that have a mileage, oldest first.
 function EconomyBars({ logs, average = 0, max = 12 }) {
   const shown = logs.slice(-max);
@@ -14,11 +16,12 @@ function EconomyBars({ logs, average = 0, max = 12 }) {
   const pct = (v) => `${(((v - scale.min) / (scale.max - scale.min)) * 100).toFixed(1)}%`;
   const lo = Math.min(...values).toFixed(1);
   const hi = Math.max(...values).toFixed(1);
+  const gutter = average > 0 ? ' has-avg' : '';
 
   return (
     <div>
       <div
-        className="bars"
+        className={`bars${gutter}`}
         role="img"
         aria-label={`Fuel economy for the last ${shown.length} tanks, from ${lo} to ${hi} km/L${average > 0 ? `, average ${average.toFixed(1)}` : ''}`}
       >
@@ -37,7 +40,7 @@ function EconomyBars({ logs, average = 0, max = 12 }) {
           </div>
         ))}
       </div>
-      <div className="bars-x" aria-hidden="true">
+      <div className={`bars-x${gutter}`} aria-hidden="true">
         {shown.map(log => (
           <span key={log.id}>{fmtNum(log.odometer)}</span>
         ))}

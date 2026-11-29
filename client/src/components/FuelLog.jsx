@@ -6,7 +6,7 @@ import EconomyBars from './EconomyBars';
 import ConfirmDelete from './ConfirmDelete';
 import Sheet from './Sheet';
 import { apiFetch } from '../api';
-import { fuelSummary, TANK_LITRES } from '../lib/fuel';
+import { fuelSummary, versusAverage, TANK_LITRES } from '../lib/fuel';
 import { fmtDate, fmtINR, fmtKm, fmtMonthYear, fmtNum, plural } from '../lib/format';
 
 function EconomyCell({ log, isLatest }) {
@@ -66,21 +66,31 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
       <div className="page-body">
         {(best || last) && (
           <div className="stats">
-            {best && (
+            {/* Estimates are running averages across all fills, not per-tank
+                figures, so there is no best or latest tank to show. */}
+            {isEstimated ? (
               <div className="stat">
-                <span className="stat-value">{best.mileage.toFixed(1)}</span>
-                <span className="stat-label">Best tank, km/L</span>
-                <span className="stat-note">At {fmtKm(best.odometer)}, {fmtDate(best.date)}</span>
+                <span className="stat-value">{summary.fullCount}</span>
+                <span className="stat-label">{summary.fullCount === 1 ? 'full tank logged' : 'full tanks logged'}</span>
+                <span className="stat-note">Exact km/L needs at least two</span>
               </div>
-            )}
-            {latest && (
-              <div className="stat">
-                <span className="stat-value accent">{latest.mileage.toFixed(1)}</span>
-                <span className="stat-label">Latest tank, km/L</span>
-                <span className="stat-note">
-                  {avg > 0 ? `${Math.abs(latest.mileage - avg).toFixed(1)} ${latest.mileage >= avg ? 'above' : 'below'} your average` : fmtDate(latest.date)}
-                </span>
-              </div>
+            ) : (
+              <>
+                {best && (
+                  <div className="stat">
+                    <span className="stat-value">{best.mileage.toFixed(1)}</span>
+                    <span className="stat-label">Best tank, km/L</span>
+                    <span className="stat-note">At {fmtKm(best.odometer)}, {fmtDate(best.date)}</span>
+                  </div>
+                )}
+                {latest && (
+                  <div className="stat">
+                    <span className="stat-value accent">{latest.mileage.toFixed(1)}</span>
+                    <span className="stat-label">Latest tank, km/L</span>
+                    <span className="stat-note">{avg > 0 ? versusAverage(latest.mileage, avg) : fmtDate(latest.date)}</span>
+                  </div>
+                )}
+              </>
             )}
             {avg > 0 && (
               <div className="stat">
