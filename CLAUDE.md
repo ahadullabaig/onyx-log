@@ -16,7 +16,7 @@ cd server && node test_planner.js   # run a single test file (each is a standalo
 cd client && npm run lint      # oxlint
 ```
 
-Deploy is `fly deploy` (two-stage Dockerfile, Fly volume mounted at `/data`). Env vars: `PORT` (5000), `DATA_DIR` (database.db, backups/, uploads/; defaults to `server/`, `/data` on Fly), `ACCESS_PASSWORD` (falls back to `onyx250` with a warning).
+Deploy is `fly deploy` (two-stage Dockerfile, Fly volume mounted at `/data`). Env vars: `PORT` (5000), `DATA_DIR` (database.db, backups/, uploads/; defaults to `server/`, `/data` on Fly), `ACCESS_PASSWORD` (required on Fly or with `NODE_ENV=production`, where the server refuses to start without it; local development falls back to `onyx250` with a warning).
 
 During `npm run dev` use :5173. If a stale `client/dist` exists, :5000 serves that old build. `server/database.db` is real personal data.
 
@@ -40,7 +40,7 @@ Keep new business logic in modules like these, with tests, rather than inline in
 
 **Odometer invariant** (`odometer.js`): `bike_status.current_odometer` is a cache of MAX(`manual_odometer`, max fuel-log odometer, max maintenance-log odometer). Never write `current_odometer` directly. Change a source, then call `refreshOdometer()`. Validate every odometer input with `isValidOdometer` (whole km, ≥ 0). `bike_status` is a single row (`CHECK (id = 1)`) that also holds the auth `session_secret`.
 
-**Auth**: one shared password. Login returns a stateless token `<expiry>.<HMAC-SHA256(session_secret, expiry)>` valid for 30 days. Every `/api` route except `POST /api/auth/login` uses `requireAuth` (Bearer header). `/uploads` also accepts `?token=` because `<img>`/`<iframe>` can't send headers; the client builds those URLs with `uploadUrl()`.
+**Auth**: one shared password. `loginGuard.js` limits guessing, in memory (the app runs on one Fly machine): after 5 wrong codes in 15 minutes a client is locked out for 15 minutes, doubling per further lockout up to 24 hours, and the 429 carries `Retry-After`. Past 30 wrong codes in an hour from any mix of clients, attempts are spaced 30 seconds apart. Clients are keyed by `Fly-Client-IP` on Fly and the socket address locally; never by `X-Forwarded-For`, which the client controls. Login returns a stateless token `<expiry>.<HMAC-SHA256(session_secret, expiry)>` valid for 30 days. Every `/api` route except `POST /api/auth/login` uses `requireAuth` (Bearer header). `/uploads` also accepts `?token=` because `<img>`/`<iframe>` can't send headers; the client builds those URLs with `uploadUrl()`.
 
 **Backups** (`backup.js`): a daily `VACUUM INTO` snapshot to `DATA_DIR/backups/database-<UTC>.db`, keeping the newest 7. It is checked at startup and then hourly, because Fly auto-stops idle machines.
 

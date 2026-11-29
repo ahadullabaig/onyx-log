@@ -137,16 +137,22 @@ signed, 30-day HMAC token (`expiry.signature`) that the client stores in
 `/uploads` assets accept the same token via a `?token=` query parameter. All API
 routes except `POST /api/auth/login` require a valid token.
 
-Set the access code with the `ACCESS_PASSWORD` environment variable. If it is
-unset, the server falls back to the default `onyx250` and logs a warning — **always
-set a strong `ACCESS_PASSWORD` for any non-local deployment.**
+Set the access code with the `ACCESS_PASSWORD` environment variable (on Fly:
+`fly secrets set ACCESS_PASSWORD=...`). On Fly, or with `NODE_ENV=production`, the
+server refuses to start without it. In local development it falls back to the
+default `onyx250` and logs a warning.
+
+Wrong codes are rate limited: after 5 in 15 minutes from one address, that
+address is locked out for 15 minutes, doubling with each further lockout up to
+24 hours. If more than 30 wrong codes arrive in an hour from any mix of
+addresses, every login attempt is spaced 30 seconds apart.
 
 ### Environment Variables
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `5000` | Port the Express server listens on. |
 | `DATA_DIR` | `server/` | Directory for `database.db`, `backups/` and `uploads/` (set to `/data` in production). |
-| `ACCESS_PASSWORD` | `onyx250` | Shared access code for the login screen. |
+| `ACCESS_PASSWORD` | `onyx250` locally; required on Fly | Shared access code for the login screen. |
 
 ---
 

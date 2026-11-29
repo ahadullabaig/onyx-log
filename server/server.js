@@ -12,12 +12,37 @@ import { isValidOdometer, refreshOdometer } from './odometer.js';
 import { scheduleBackups } from './backup.js';
 import { INVALID_ODOMETER, parseFuelEntry, parseServiceEntry } from './entries.js';
 import { unknownTaskIds, setLogTasks, removeLogLinks, removeTaskLinks, plannerLinks, taskIdsByLog } from './serviceLinks.js';
+import { createLoginGuard, retryText } from './loginGuard.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// The shared access code. On Fly (or with NODE_ENV=production) it must be set:
+// falling back to the well-known development default there would leave the
+// app open to anyone, so the server refuses to start instead.
+const IS_PRODUCTION = Boolean(process.env.FLY_APP_NAME) || process.env.NODE_ENV === 'production';
+const ACCESS_PASSWORD = process.env.ACCESS_PASSWORD || (IS_PRODUCTION ? null : 'onyx250');
+if (!ACCESS_PASSWORD) {
+  console.error('ACCESS_PASSWORD is not set. Set it (on Fly: fly secrets set ACCESS_PASSWORD=...) and start again.');
+  process.exit(1);
+}
+if (!process.env.ACCESS_PASSWORD) {
+  console.warn('WARNING: ACCESS_PASSWORD is not set. Using the development default: onyx250');
+}
+
+// Limits guessing at the access code (see loginGuard.js).
+const loginGuard = createLoginGuard();
+
+// The client's address, for the login guard. Fly's proxy puts the real client
+// address in Fly-Client-IP; locally the socket address is the client.
+// X-Forwarded-For is written by the client, so it is never trusted.
+function clientKey(req) {
+  const flyIp = process.env.FLY_APP_NAME ? req.get('fly-client-ip') : null;
+  return flyIp || req.socket.remoteAddress || 'unknown';
+}
 
 // Enable CORS and JSON parsing
 app.use(cors());
@@ -120,14 +145,16 @@ function requireAuthStatic(req, res, next) {
 }
 
 app.post('/api/auth/login', (req, res) => {
-  const { password } = req.body;
-  const configuredPassword = process.env.ACCESS_PASSWORD || 'onyx250';
+  const { password } = req.body || {};
+  const client = clientKey(req);
 
-  if (!process.env.ACCESS_PASSWORD) {
-    console.warn('WARNING: ACCESS_PASSWORD environment variable not set. Using default: onyx250');
+  const verdict = loginGuard.check(client);
+  if (!verdict.allowed) {
+    res.set('Retry-After', String(Math.ceil(verdict.retryAfterMs / 1000)));
+    return res.status(429).json({ error: `Too many wrong codes. ${retryText(verdict.retryAfterMs)}` });
   }
 
-  if (safeEqual(password, configuredPassword)) {
+  if (safeEqual(password, ACCESS_PASSWORD)) {
     const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000; // 30 days
     if (!sessionSecret) {
       return res.status(500).json({ error: 'Server auth secret not ready' });
@@ -137,10 +164,16 @@ app.post('/api/auth/login', (req, res) => {
       .update(expiry.toString())
       .digest('hex');
     const token = `${expiry}.${signature}`;
+    loginGuard.succeed(client);
     return res.json({ token });
-  } else {
-    return res.status(401).json({ error: 'Incorrect password' });
   }
+
+  const result = loginGuard.fail(client);
+  if (result.lockedForMs) {
+    res.set('Retry-After', String(Math.ceil(result.lockedForMs / 1000)));
+    return res.status(429).json({ error: `Too many wrong codes. ${retryText(result.lockedForMs)}` });
+  }
+  return res.status(401).json({ error: 'Incorrect password' });
 });
 
 // File upload endpoint
