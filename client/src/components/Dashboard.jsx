@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
-import { Fuel } from 'lucide-react';
+import { CalendarClock, CircleCheck, Fuel, Gauge, Plus, Route, Timer, Trophy, Wrench } from 'lucide-react';
 import PageHero from './PageHero';
 import EconomyBars from './EconomyBars';
 import OdometerSheet from './OdometerSheet';
+import Decal from './Decal';
+import RevBar from './RevBar';
+import Chip from './Chip';
+import JobRow from './JobRow';
 import { CompleteTaskSheet } from './TaskSheets';
-import { groupTasks, intervalText, lastDoneText } from '../lib/jobs';
+import { groupTasks } from '../lib/jobs';
+import { partIcon } from '../lib/icons';
 import { fuelSummary } from '../lib/fuel';
-import { fmtINR, fmtNum, plural } from '../lib/format';
+import { fmtINR, plural } from '../lib/format';
+
+// The plate lists at most this many overdue jobs; the rest are a count.
+const PLATE_JOBS = 2;
 
 function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
   const [odoOpen, setOdoOpen] = useState(false);
@@ -26,32 +34,49 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
 
   let plate;
   if (worst) {
+    const more = overdue.length - PLATE_JOBS;
     plate = (
       <aside className="plate" aria-labelledby="dash-plate">
         <div className="plate-big">
           <span className="plate-big-num">{overdue.length}</span>
           <h2 id="dash-plate" className="plate-big-label">{overdue.length === 1 ? 'job overdue' : 'jobs overdue'}</h2>
         </div>
-        <p className="plate-text">{worst.task_name} is the most overdue, {worst.late.text}.</p>
+        <ul className="plate-jobs">
+          {overdue.slice(0, PLATE_JOBS).map(task => (
+            <li key={task.id}>
+              <Decal icon={partIcon(task.task_name)} tone="urgent" size="xs" />
+              <span className="plate-job-name">{task.task_name}</span>
+              <span className="plate-job-late">{task.late.text}</span>
+            </li>
+          ))}
+        </ul>
+        {more > 0 && <span className="field-hint">and {more} more</span>}
         <div>
           <a className="btn btn-ghost btn-sm" href="#overdue"><span>See what is due</span></a>
         </div>
       </aside>
     );
   } else if (next) {
+    const soon = next.status === 'Due Soon';
+    const AltIcon = next.left.unit === 'km' ? CalendarClock : Route;
     plate = (
       <aside className="plate" aria-labelledby="dash-plate">
-        <span className="plate-kicker">Nothing overdue</span>
-        <h2 id="dash-plate" className="plate-name">{next.task_name} is next</h2>
-        <p className="plate-text">
-          Due in {next.left.text}{next.left.alt ? ', whichever comes first' : ''}.
-        </p>
+        <span className="plate-kicker"><CircleCheck aria-hidden="true" />Nothing overdue, next up</span>
+        <div className="plate-job">
+          <Decal icon={partIcon(next.task_name)} tone={soon ? 'urgent' : undefined} size="sm" />
+          <h2 id="dash-plate" className="plate-name">{next.task_name}</h2>
+        </div>
+        <RevBar percent={next.consumedPercent} tone={soon ? 'soon' : undefined} label={`${next.consumedPercent}% of its interval used`} />
+        <div className="plate-foot">
+          <span className="plate-row-value">{next.left.num}<small>{next.left.unit}</small></span>
+          {next.left.alt && <Chip icon={AltIcon}>or {next.left.alt}</Chip>}
+        </div>
       </aside>
     );
   } else if (tasks.length) {
     plate = (
       <aside className="plate" aria-labelledby="dash-plate">
-        <span className="plate-kicker">Planner not set up</span>
+        <span className="plate-kicker"><Timer aria-hidden="true" />Planner not set up</span>
         <h2 id="dash-plate" className="plate-name">Tell Onyx when jobs were last done</h2>
         <div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => nav.go('planner')}><span>Open planner</span></button>
@@ -95,26 +120,11 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
           <section id="overdue" aria-labelledby="dash-overdue">
             <div className="section-head">
               <h2 id="dash-overdue" className="section-title">Overdue</h2>
-              <p className="section-note">Most overdue first</p>
             </div>
             <ul className="rule-list is-urgent">
               {overdue.map(task => (
                 <li key={task.id}>
-                  <div className="job">
-                    <div className="job-main">
-                      <span className="job-name">{task.task_name}</span>
-                      <span className="job-meta">{lastDoneText(task)}. {intervalText(task)}.</span>
-                    </div>
-                    <div className="job-figure">
-                      <span className="job-num accent">{task.late.num}</span>
-                      <span className="job-unit">{task.late.unit}</span>
-                    </div>
-                    <div className="job-actions">
-                      <button type="button" className="btn btn-primary" onClick={() => setCompleting(task)}>
-                        <span>Mark done</span>
-                      </button>
-                    </div>
-                  </div>
+                  <JobRow task={task} onDone={setCompleting} />
                 </li>
               ))}
             </ul>
@@ -133,9 +143,10 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
                 {data.isEstimatedMileage ? (
                   <p className="bars-legend">An estimate from partial fills. Exact km/L needs at least two full tanks.</p>
                 ) : fuel.best && fuel.latest && (
-                  <p className="bars-legend">
-                    Best tank {fuel.best.mileage.toFixed(1)} km/L at {fmtNum(fuel.best.odometer)} km. Latest {fuel.latest.mileage.toFixed(1)} km/L.
-                  </p>
+                  <div className="chip-row">
+                    <Chip icon={Trophy} label="Best tank,">{fuel.best.mileage.toFixed(1)} best</Chip>
+                    <Chip icon={Gauge} label="Latest tank,">{fuel.latest.mileage.toFixed(1)} latest</Chip>
+                  </div>
                 )}
                 <EconomyBars logs={fuel.withMileage} average={avg} max={9} />
               </>
@@ -150,13 +161,10 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
 
           <section className="band-side" aria-labelledby="dash-money">
             <h2 id="dash-money" className="label-title">Money</h2>
-            <span className="figure-num is-medium">{fmtINR(totalCost)}</span>
-            <p className="lede">
-              spent on Onyx so far.
-              {perKm > 0 && (
-                <> That is <span className="accent">{fmtINR(perKm, 2)}</span> for every kilometre.</>
-              )}
-            </p>
+            <div className="figure-row">
+              <span className="figure-num is-medium">{fmtINR(totalCost)}</span>
+              {perKm > 0 && <Chip icon={Route} tone="accent">{fmtINR(perKm, 2)} a km</Chip>}
+            </div>
             {totalCost > 0 && (
               <>
                 <div className="split" aria-hidden="true">
@@ -164,14 +172,15 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
                   <div className="split-b" style={{ width: `${100 - fuelShare}%` }} />
                 </div>
                 <div className="split-legend">
-                  <span><strong>Fuel</strong> {fmtINR(data.totalFuelCost)}, {fuelShare}%</span>
-                  <span><strong className="accent">Service</strong> {fmtINR(data.totalMaintenanceCost)}, {100 - fuelShare}%</span>
+                  <Chip icon={Fuel} label="Fuel" tone="strong">{fmtINR(data.totalFuelCost)}, {fuelShare}%</Chip>
+                  <Chip icon={Wrench} label="Service" tone="accent">{fmtINR(data.totalMaintenanceCost)}, {100 - fuelShare}%</Chip>
                 </div>
               </>
             )}
-            <p className="section-note">
-              {plural(data.fuelEntriesCount, 'fill-up', 'fill-ups')} and {plural(maintLogs.length, 'service', 'services')} logged.
-            </p>
+            <div className="chip-row">
+              <Chip icon={Fuel}>{plural(data.fuelEntriesCount, 'fill-up', 'fill-ups')}</Chip>
+              <Chip icon={Wrench}>{plural(maintLogs.length, 'service', 'services')}</Chip>
+            </div>
           </section>
         </div>
 
@@ -181,19 +190,29 @@ function Dashboard({ nav, data, fuelLogs, maintLogs, plannerData, refresh }) {
               <h2 id="dash-next" className="label-title">Coming up</h2>
             </div>
             <div className="upnext">
-              {upcoming.slice(0, 3).map(task => (
-                <div key={task.id} className="upnext-item">
-                  <span className="upnext-num">{task.left.num}</span>
-                  <span className="upnext-unit">{task.left.unit}{task.status === 'Due Soon' ? ', due soon' : ''}</span>
-                  <span className="upnext-name">{task.task_name}{task.left.alt ? `, or ${task.left.alt}` : ''}</span>
-                </div>
-              ))}
+              {upcoming.slice(0, 3).map(task => {
+                const soon = task.status === 'Due Soon';
+                return (
+                  <div key={task.id} className="upnext-item">
+                    <div className="upnext-head">
+                      <Decal icon={partIcon(task.task_name)} tone={soon ? 'urgent' : undefined} size="sm" />
+                      <span className={`upnext-num${soon ? ' accent' : ''}`}>{task.left.num}</span>
+                      <span className="upnext-unit">{task.left.unit}</span>
+                    </div>
+                    <span className="upnext-name">{task.task_name}</span>
+                    <div className="chip-row">
+                      {soon && <span className="tag tag-orange"><span><Timer aria-hidden="true" />Due soon</span></span>}
+                      {task.left.alt && <Chip icon={task.left.unit === 'km' ? CalendarClock : Route}>or {task.left.alt}</Chip>}
+                    </div>
+                  </div>
+                );
+              })}
               {unset.length > 0 && (
                 <div className="callout">
                   <p className="callout-text">
-                    {unset.length === 1 ? '1 job has' : `${unset.length} jobs have`} no baseline yet. Set each one once and Onyx tracks it from then on.
+                    {unset.length === 1 ? '1 job needs a baseline' : `${unset.length} jobs need a baseline`}
                   </p>
-                  <button type="button" className="btn btn-ink" onClick={() => nav.go('planner')}><span>Set baselines</span></button>
+                  <button type="button" className="btn btn-ink" onClick={() => nav.go('planner')}><span><Plus aria-hidden="true" />Set baselines</span></button>
                 </div>
               )}
             </div>

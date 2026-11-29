@@ -63,13 +63,18 @@ onyx-log/
         ├── App.jsx          # Auth gate, tab navigation and root state controller
         ├── api.js           # Auth-aware fetch client (token + 401 handling)
         ├── index.css        # "Livery dark" design system (tokens + classes)
-        ├── lib/             # Formatting, planner wording/ordering, fuel highlights, nav
+        ├── lib/             # Formatting, planner wording/ordering, job icons, fuel highlights, nav
         └── components/
             ├── PageHero.jsx         # Orange slab, nav, two-tone number, race plate
             ├── TabBar.jsx           # Phone bottom navigation
             ├── Sheet.jsx            # Native <dialog> wrapper
             ├── ConfirmDelete.jsx    # Inline two-step delete
-            ├── EconomyBars.jsx      # km/L bar chart
+            ├── Decal.jsx            # Job or category icon on a slanted tile
+            ├── Chip.jsx             # Icon plus a short value
+            ├── RevBar.jsx           # 24-segment interval bar
+            ├── JobRow.jsx           # One planner job (Planner and Dashboard)
+            ├── BikeMap.jsx          # Planner jobs pinned on a drawing of the bike
+            ├── EconomyBars.jsx      # km/L bar chart with its key
             ├── FuelForm.jsx         # Fill-up form with live km/L
             ├── TaskSheets.jsx       # Mark done / baseline / add / edit planner jobs
             ├── OdometerSheet.jsx

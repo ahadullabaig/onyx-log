@@ -145,7 +145,8 @@ a { color: inherit; }
   transform: scale(var(--fit, 1));
   transform-origin: left bottom;
 }
-.hero-caption { margin-left: 10px; font-size: 19px; font-weight: 700; }
+.hero-caption { display: flex; align-items: center; gap: 8px; margin-left: 10px; font-size: 19px; font-weight: 700; }
+.hero-caption svg { flex: none; width: 20px; height: 20px; stroke-width: 2.5; }
 .hero-value { display: flex; align-items: flex-end; gap: 18px; }
 .hero-digits {
   font-size: clamp(120px, min(16vw, 30vh), 240px);
@@ -191,6 +192,9 @@ a { color: inherit; }
 }
 .hero-nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .hero-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 0;
   border: 0;
   border-bottom: 4px solid transparent;
@@ -199,11 +203,52 @@ a { color: inherit; }
   font-size: 17px;
   font-weight: 600;
 }
+.hero-nav button svg { flex: none; width: 17px; height: 17px; stroke-width: 2.25; }
 .hero-nav button:hover { border-bottom-color: rgba(0, 0, 0, 0.35); }
 .hero-nav button[aria-current='page'] { border-bottom-color: #000; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 .hero-plate { position: absolute; z-index: 2; top: 96px; right: var(--edge); width: 360px; }
+
+/* ============================================================================
+   DECALS, CHIPS, REV BAR — icons beside names, values instead of sentences
+   ============================================================================ */
+.decal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 48px;
+  background: #1f1f1f;
+  color: var(--text);
+  transform: skewX(var(--skew));
+}
+.decal > span { display: inline-flex; transform: skewX(var(--unskew)); }
+.decal svg { width: 24px; height: 24px; stroke-width: 2.25; }
+.decal.is-urgent { background: var(--slab); color: #000; }
+.decal.is-urgent svg { stroke-width: 2.5; }
+.decal.is-unset { border: 2px dashed #6b6b6b; background: transparent; color: var(--text-2); }
+.decal.is-sm { width: 40px; height: 36px; }
+.decal.is-sm svg { width: 20px; height: 20px; }
+.decal.is-xs { width: 36px; height: 32px; }
+.decal.is-xs svg { width: 18px; height: 18px; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text-2); }
+.chip svg { flex: none; width: 16px; height: 16px; stroke-width: 2.25; }
+.chip.is-accent { color: var(--slab); font-weight: 800; }
+.chip.is-strong { color: var(--text); font-weight: 700; }
+
+/* Colour follows the job's status (see RevBar.jsx), so the dark redline tint
+   only marks where the interval ends. */
+.revbar { display: flex; gap: 4px; }
+.revbar-seg { flex: 1 1 0; height: 12px; background: var(--track); transform: skewX(var(--skew)); }
+.revbar-seg.is-red { background: #3a1806; }
+.revbar-seg.is-on { background: var(--text); }
+.revbar.is-soon .revbar-seg.is-on,
+.revbar.is-over .revbar-seg { background: var(--slab); }
+.revbar.is-unset .revbar-seg { background: transparent; box-shadow: inset 0 0 0 2px #3a3a3a; }
 
 /* ============================================================================
    PLATE — the race-number card
@@ -219,7 +264,8 @@ a { color: inherit; }
   color: var(--text);
   transform: rotate(-2.5deg);
 }
-.plate-kicker { font-size: 15px; font-weight: 700; color: var(--slab); }
+.plate-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; color: var(--slab); }
+.plate-kicker svg { flex: none; width: 16px; height: 16px; }
 .plate-title { font-size: 30px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 112%; }
 .plate-name { font-size: 34px; line-height: 0.95; font-weight: 900; font-stretch: 75%; }
 .plate-big { display: flex; align-items: flex-end; gap: 14px; }
@@ -232,7 +278,6 @@ a { color: inherit; }
   color: var(--slab);
 }
 .plate-big-label { margin-bottom: 6px; font-size: 28px; line-height: 0.95; font-weight: 800; font-stretch: 75%; }
-.plate-text { font-size: 17px; line-height: 1.4; color: var(--text-body); }
 .plate-row {
   display: flex;
   justify-content: space-between;
@@ -241,9 +286,27 @@ a { color: inherit; }
   padding: 8px 0;
   border-top: 3px solid var(--rule);
 }
-.plate-row-name { font-size: 17px; font-weight: 700; }
+.plate-row-name { display: inline-flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; }
 .plate-row-value { font-size: 28px; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
 .plate-row-value small { margin-left: 4px; font-size: 15px; font-style: normal; font-stretch: 100%; color: var(--text); }
+.plate-job { display: flex; align-items: center; gap: 14px; }
+.plate-job .plate-name { min-width: 0; }
+.plate-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.plate-jobs { display: flex; flex-direction: column; gap: 10px; }
+.plate-jobs li { display: flex; align-items: center; gap: 12px; }
+/* At most two lines in the plate; the full name is in the list below it. */
+.plate-job-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+}
+.plate-job-late { flex: none; font-size: 15px; font-weight: 800; color: var(--slab); }
 
 /* ============================================================================
    BUTTONS — slanted like livery stripes
@@ -319,6 +382,7 @@ a { color: inherit; }
 .section-title { font-size: 70px; line-height: 0.85; font-weight: 900; font-style: italic; font-stretch: 75%; }
 .section-note { max-width: 52ch; font-size: 16px; color: var(--text-2); }
 .label-title { font-size: 26px; line-height: 1.1; font-weight: 800; font-stretch: 75%; }
+.label-title.with-decal { display: flex; align-items: center; gap: 14px; }
 
 .band { display: flex; flex-wrap: wrap; gap: 48px; }
 .band-main { flex: 1.3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -343,7 +407,6 @@ a { color: inherit; }
 }
 .figure-num.is-medium { font-size: 80px; line-height: 0.85; }
 .figure-unit { font-size: 19px; font-weight: 700; }
-.lede { max-width: 34ch; font-size: 19px; line-height: 1.35; font-weight: 500; color: var(--text-body); }
 
 .empty {
   display: flex;
@@ -364,20 +427,17 @@ a { color: inherit; }
 .rule-list.is-urgent > li { border-color: var(--slab); }
 
 .job { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 14px 0 16px; }
-.job-main { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.job-main { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .job-name { font-size: 34px; line-height: 1; font-weight: 800; font-stretch: 75%; }
 .job.is-compact .job-name { font-size: 28px; }
-.job-meta { font-size: 15px; color: var(--text-2); }
-.job-figure { flex: none; display: flex; align-items: baseline; gap: 10px; min-width: 180px; }
+.job-figure { flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+.job-figure-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .job-num { font-size: 48px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .job.is-compact .job-num { font-size: 40px; }
 .job-unit { font-size: 17px; font-weight: 700; }
 .job-actions { flex: none; display: flex; align-items: center; gap: 8px; padding-right: 6px; }
-.job-meter { flex-basis: 100%; display: flex; align-items: center; gap: 16px; }
-
-.meter { flex: 1 1 auto; height: 14px; background: var(--track); }
-.meter-fill { height: 100%; background: var(--text); }
-.meter-label { flex: none; min-width: 90px; text-align: right; font-size: 15px; font-weight: 700; }
+/* The rev bar starts under the name: decal width + gap + the skew's overhang. */
+.job .revbar { flex-basis: 100%; padding: 0 8px 0 80px; }
 
 /* ============================================================================
    STATS, UP-NEXT STRIP, CALLOUT
@@ -385,11 +445,14 @@ a { color: inherit; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-top: 4px solid var(--rule); }
 .stat { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 0 0; }
 .stat-value { font-size: 48px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.03em; }
-.stat-label { font-size: 17px; font-weight: 700; }
+.stat-label { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+.stat-label svg { flex: none; width: 18px; height: 18px; stroke-width: 2.25; }
 .stat-note { font-size: 15px; color: var(--text-2); }
 
 .upnext { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 4px solid var(--rule); }
 .upnext-item { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 18px 0; }
+.upnext-head { display: flex; align-items: center; gap: 14px; }
+.upnext-head .upnext-num { margin-left: 4px; }
 .upnext-num { font-size: 48px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.03em; }
 .upnext-unit { font-size: 17px; font-weight: 700; }
 .upnext-name { font-size: 16px; color: var(--text-2); }
@@ -418,7 +481,7 @@ a { color: inherit; }
   gap: 10px;
   align-items: end;
   height: 220px;
-  border-bottom: 4px solid var(--text);
+  border-bottom: 2px solid #6b6b6b;
 }
 .bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
 /* Values sit above the dashed average line on a black backing, so the line
@@ -434,8 +497,9 @@ a { color: inherit; }
   font-weight: 800;
   font-style: italic;
 }
-.bar-fill { background: #ededed; }
-.bar.is-latest .bar-fill { background: var(--slab); }
+/* Grey bars with a white level line glare less on black than solid white. */
+.bar-fill { border-top: 4px solid #e5e5e5; background: #2e2e2e; }
+.bar.is-latest .bar-fill { border-top-color: var(--slab); background: var(--slab); }
 .bar.is-latest .bar-value { color: var(--slab); }
 .bar.is-estimate .bar-fill { background: transparent; border: 3px solid #ededed; border-bottom: 0; }
 .bar.is-latest.is-estimate .bar-fill { border-color: var(--slab); }
@@ -474,6 +538,13 @@ a { color: inherit; }
   text-align: center;
 }
 .bars-legend { font-size: 15px; color: var(--text-2); }
+.bars-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 14px; font-size: 14px; font-weight: 700; }
+.bars-key-item { display: inline-flex; align-items: center; gap: 8px; }
+.bars-key-item.is-axis { margin-left: auto; font-weight: 400; color: var(--text-2); }
+.key-swatch { display: inline-block; flex: none; width: 16px; height: 16px; }
+.key-swatch.is-latest { background: var(--slab); }
+.key-swatch.is-avg { width: 26px; height: 0; border-top: 3px dashed var(--text); }
+.key-swatch.is-estimate { border: 3px solid #ededed; }
 
 .split { display: flex; gap: 4px; height: 28px; }
 .split-a { background: var(--text); }
@@ -483,7 +554,7 @@ a { color: inherit; }
 
 .catbar { display: flex; flex-direction: column; gap: 8px; }
 .catbar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.catbar-name { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+.catbar-name { display: inline-flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; font-stretch: 75%; }
 .catbar-amt { font-size: 22px; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .catbar-track { height: 18px; background: var(--track); }
 .catbar-fill { height: 100%; background: var(--text); }
@@ -501,7 +572,8 @@ a { color: inherit; }
   white-space: nowrap;
   transform: skewX(var(--skew));
 }
-.tag > span { display: inline-block; transform: skewX(var(--unskew)); }
+.tag > span { display: inline-flex; align-items: center; gap: 4px; transform: skewX(var(--unskew)); }
+.tag svg { width: 13px; height: 13px; stroke-width: 2.75; }
 .tag-orange { border-color: var(--slab); background: var(--slab); color: #000; }
 .tag-solid { background: var(--text); color: #000; }
 
@@ -670,15 +742,15 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .quick-grid .btn { min-height: 48px; padding: 0 10px; font-size: 15px; }
 
 .log-entry { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 28px; padding: 16px 0 18px; }
-.log-date { flex: 0 0 170px; display: flex; flex-direction: column; gap: 4px; }
+.log-date { flex: 0 0 140px; display: flex; flex-direction: column; gap: 4px; }
 .log-day { font-size: 32px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; white-space: nowrap; }
 .log-sub { font-size: 15px; color: var(--text-2); }
 .log-main { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.log-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .log-cat { font-size: 28px; line-height: 1; font-weight: 800; font-stretch: 75%; }
-.log-desc { max-width: 62ch; font-size: 17px; line-height: 1.45; color: var(--text-body); }
+.log-desc { max-width: 62ch; font-size: 15px; line-height: 1.45; color: var(--text-2); }
 .log-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 190px; }
 .log-cost { font-size: 34px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.log-cost.is-zero { color: #6b6b6b; }
 .log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 
 .log-links { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text-2); }
@@ -707,6 +779,64 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .pick:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 
 .diy-num { font-size: 116px; line-height: 0.8; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
+.diy-num.is-plain { color: var(--text); }
+.band-side.whoby { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 24px 48px; }
+.whoby-item { display: flex; flex-direction: column; gap: 10px; }
+.whoby-label { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+.whoby-label svg { flex: none; width: 20px; height: 20px; }
+.whoby-cost { font-size: 15px; color: var(--text-2); }
+
+/* ============================================================================
+   PLANNER — the bike map (desktop only): pins sit where each job is done
+   ============================================================================ */
+.bikemap-body { display: flex; flex-wrap: wrap; align-items: center; gap: 32px 48px; }
+.bikemap-figure { position: relative; flex: 3 1 600px; min-width: 0; aspect-ratio: 920 / 520; }
+.bikemap-art { display: block; width: 100%; height: 100%; }
+.pin {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: var(--text);
+  color: #000;
+  box-shadow: 0 0 0 3px #000;
+  transform: translate(-50%, -50%) skewX(var(--skew));
+}
+.pin svg { width: 18px; height: 18px; stroke-width: 2.5; transform: skewX(var(--unskew)); }
+.pin.is-urgent { background: var(--slab); }
+.pin.is-unset { border: 2px dashed var(--text-2); background: #000; color: var(--text-2); box-shadow: none; }
+.pin:hover, .pin:focus-visible { z-index: 2; outline: 3px solid var(--text); outline-offset: 3px; }
+/* The job's name and status, shown on hover or focus. */
+.pin::after {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 6px 10px;
+  border: 2px solid var(--text);
+  background: #000;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%) skewX(var(--unskew));
+  pointer-events: none;
+  display: none;
+}
+.pin.is-end::after { left: auto; right: -6px; transform: skewX(var(--unskew)); }
+.pin.is-start::after { left: -6px; transform: skewX(var(--unskew)); }
+.pin:hover::after, .pin:focus-visible::after { display: block; }
+.bikemap-key { flex: 1 1 220px; display: flex; flex-direction: column; gap: 18px; }
+.bikemap-key li { display: flex; align-items: center; gap: 14px; font-size: 20px; font-weight: 800; font-stretch: 75%; }
+.bikemap-count { min-width: 1.4em; font-size: 48px; line-height: 1; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.key-pin { flex: none; width: 30px; height: 26px; background: var(--text); transform: skewX(var(--skew)); }
+.key-pin.is-urgent { background: var(--slab); }
+.key-pin.is-unset { border: 2px dashed var(--text-2); background: transparent; }
+.bikemap-key li.bikemap-hint { font-size: 15px; font-weight: 400; font-stretch: 100%; color: var(--text-2); }
 
 /* ============================================================================
    PLANNER — jobs without a baseline
@@ -714,7 +844,6 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .unset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 40px; }
 .unset-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 0 20px; border-top: 4px solid var(--rule); }
 .unset-name { font-size: 24px; line-height: 1.05; font-weight: 800; font-stretch: 75%; }
-.unset-every { font-size: 15px; color: var(--text-2); }
 .unset-actions { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 6px; }
 
 /* ============================================================================
@@ -726,7 +855,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .spec-label { font-size: 16px; color: #bdbdbd; }
 
 .torque-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 40px 56px; align-items: start; }
-.torque-job { padding: 12px 0 10px; border-top: 4px solid var(--text); font-size: 24px; font-weight: 900; font-style: italic; }
+.torque-job { display: flex; align-items: center; gap: 14px; padding: 12px 0 10px; border-top: 4px solid var(--text); font-size: 24px; font-weight: 900; font-style: italic; }
 .torque-row {
   display: flex;
   justify-content: space-between;
@@ -749,7 +878,8 @@ textarea.input:focus-visible { border-color: var(--slab); }
   background: var(--slab);
   color: #000;
 }
-.tipband-title { flex: none; font-size: 26px; font-weight: 900; font-style: italic; font-stretch: 112%; }
+.tipband-title { flex: none; display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 900; font-style: italic; font-stretch: 112%; }
+.tipband-title svg { flex: none; width: 26px; height: 26px; stroke-width: 2.5; }
 .tipband p { flex: 1 1 420px; font-size: 18px; line-height: 1.45; font-weight: 500; }
 
 /* ============================================================================
@@ -837,6 +967,12 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .screen-title { font-size: clamp(56px, 8vw, 100px); line-height: 0.85; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .screen-text { max-width: 44ch; font-size: 19px; line-height: 1.45; color: var(--text-body); }
 
+/* Nav icons widen the hero bar; below 1200px the Dashboard's bar would wrap
+   into the plate, so the labels go back to text only. */
+@media (max-width: 1199px) {
+  .hero-nav button svg { display: none; }
+}
+
 /* ============================================================================
    NARROW DESKTOP — the plate no longer fits beside the number
    ============================================================================ */
@@ -862,7 +998,8 @@ textarea.input:focus-visible { border-color: var(--slab); }
   .hero-actions { gap: 4px; }
   .hero-actions .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
   .hero-num { left: 14px; bottom: 76px; }
-  .hero-caption { margin-left: 8px; font-size: 15px; }
+  .hero-caption { gap: 6px; margin-left: 8px; font-size: 15px; }
+  .hero-caption svg { width: 16px; height: 16px; }
   .hero-value { gap: 10px; }
   .hero-digits { font-size: clamp(80px, 28vw, 120px); }
   .hero-num.is-long .hero-digits { font-size: clamp(64px, 22vw, 96px); }
@@ -876,7 +1013,6 @@ textarea.input:focus-visible { border-color: var(--slab); }
   .plate-name { font-size: 32px; }
   .plate-big-num { font-size: 96px; }
   .plate-big-label { font-size: 28px; }
-  .plate-text { font-size: 15px; }
 
   .page-body { padding: 60px var(--gutter) calc(112px + env(safe-area-inset-bottom)); gap: 48px; }
   .section-title { font-size: 52px; }
@@ -888,15 +1024,25 @@ textarea.input:focus-visible { border-color: var(--slab); }
   .band-side { padding-left: 0; padding-top: 28px; border-left: 0; border-top: 4px solid var(--rule); }
   .figure-num { font-size: 96px; }
   .figure-num.is-medium { font-size: 64px; }
-  .lede { font-size: 19px; }
 
-  .job { gap: 12px 16px; padding: 14px 0 16px; }
-  .job-main { flex-basis: 100%; }
-  .job-name { font-size: 28px; }
+  .decal { width: 44px; height: 40px; }
+  .decal svg { width: 21px; height: 21px; }
+  .job { gap: 10px 14px; padding: 14px 0 16px; }
+  .job > .decal { align-self: flex-start; }
+  .job-main { flex: 1 1 calc(100% - 58px); }
+  .job-name { font-size: 26px; }
   .job.is-compact .job-name { font-size: 24px; }
-  .job-figure { min-width: 0; }
-  .job-num, .job.is-compact .job-num { font-size: 40px; }
-  .job-actions { margin-left: auto; }
+  .job-figure { flex: 1 1 0; min-width: 0; }
+  .job-figure-main { gap: 4px 6px; }
+  .job-unit { font-size: 14px; }
+  .job-num, .job.is-compact .job-num { font-size: 36px; }
+  .job-actions { margin-left: auto; gap: 4px; }
+  .job-actions .btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  .job-actions .icon-btn.is-boxed { width: 44px; height: 44px; border: 0; }
+  .job .revbar { padding: 0 4px; gap: 3px; }
+  .revbar-seg { height: 10px; }
+  .chip-row { gap: 4px 16px; }
+  .chip { font-size: 14px; }
 
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { padding: 16px 12px 0 0; }
@@ -955,7 +1101,8 @@ textarea.input:focus-visible { border-color: var(--slab); }
   .h-mobile-meta { display: block; grid-area: meta; font-size: 14px; color: var(--text-2); }
   .h-k-num { font-size: 26px; }
 
-  .log-entry { gap: 10px 16px; padding: 16px 0 18px; }
+  .log-entry { gap: 10px 14px; padding: 16px 0 18px; }
+  .log-entry > .decal { order: -1; }
   .log-date { flex: 1 1 auto; flex-direction: row; align-items: baseline; gap: 10px; }
   .log-day { font-size: 28px; }
   .log-main { flex-basis: 100%; }

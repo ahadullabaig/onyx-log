@@ -1,9 +1,13 @@
 import React from 'react';
+import { CircleDot, Cog, Droplets, Lightbulb } from 'lucide-react';
 import PageHero from './PageHero';
+import Decal from './Decal';
+import { partIcon } from '../lib/icons';
 
 const SPEC_GROUPS = [
   {
     title: 'Engine',
+    Icon: Cog,
     items: [
       { value: '249.07 cc', label: 'Displacement' },
       { value: 'DOHC single', label: 'Single cylinder, 4-stroke, liquid-cooled' },
@@ -14,6 +18,7 @@ const SPEC_GROUPS = [
   },
   {
     title: 'Fluids',
+    Icon: Droplets,
     items: [
       { value: '1.2 L', label: 'Engine oil, with a filter change' },
       { value: '15W-50', label: 'Semi-synthetic, JASO MA2' },
@@ -24,6 +29,7 @@ const SPEC_GROUPS = [
   },
   {
     title: 'Tyres and chain',
+    Icon: CircleDot,
     items: [
       { value: '110/70 R17', label: 'Front tyre, radial' },
       { value: '150/60 R17', label: 'Rear tyre, radial' },
@@ -67,9 +73,9 @@ const TORQUES = [
 ];
 
 const MOST_USED = [
-  { part: 'Oil drain plug', nm: '12.5' },
-  { part: 'Rear axle nut', nm: '100' },
-  { part: 'Chain locknuts', nm: '16' }
+  { part: 'Oil drain plug', nm: '12.5', job: 'Oil change' },
+  { part: 'Rear axle nut', nm: '100', job: 'Tires' },
+  { part: 'Chain locknuts', nm: '16', job: 'Chain Maintenance' }
 ];
 
 function SpecsSheet({ nav }) {
@@ -87,7 +93,7 @@ function SpecsSheet({ nav }) {
             <div>
               {MOST_USED.map(t => (
                 <div key={t.part} className="plate-row">
-                  <span className="plate-row-name">{t.part}</span>
+                  <span className="plate-row-name"><Decal icon={partIcon(t.job)} size="xs" />{t.part}</span>
                   <span className="plate-row-value">{t.nm}<small>Nm</small></span>
                 </div>
               ))}
@@ -101,7 +107,7 @@ function SpecsSheet({ nav }) {
           {SPEC_GROUPS.map(group => (
             <section key={group.title} aria-labelledby={`spec-${group.title}`}>
               <div className="section-head">
-                <h2 id={`spec-${group.title}`} className="label-title">{group.title}</h2>
+                <h2 id={`spec-${group.title}`} className="label-title with-decal"><Decal icon={group.Icon} size="sm" />{group.title}</h2>
               </div>
               <dl>
                 {group.items.map(item => (
@@ -118,12 +124,12 @@ function SpecsSheet({ nav }) {
         <section aria-labelledby="specs-torque">
           <div className="section-head">
             <h2 id="specs-torque" className="section-title">Tightening torques</h2>
-            <p className="section-note">Grouped by job. All values in Nm.</p>
+            <p className="section-note">All values in Nm</p>
           </div>
           <div className="torque-groups">
             {TORQUES.map(group => (
               <div key={group.job}>
-                <h3 className="torque-job">{group.job}</h3>
+                <h3 className="torque-job"><Decal icon={partIcon(group.job)} size="xs" />{group.job}</h3>
                 {group.rows.map(row => (
                   <div key={row.part} className="torque-row">
                     <span className="torque-part">
@@ -139,7 +145,7 @@ function SpecsSheet({ nav }) {
         </section>
 
         <section className="tipband" aria-labelledby="specs-tip">
-          <h2 id="specs-tip" className="tipband-title">Oil change tip</h2>
+          <h2 id="specs-tip" className="tipband-title"><Lightbulb aria-hidden="true" />Oil change tip</h2>
           <p>Fit a new copper washer on the drain plug, and wipe fresh oil on the new filter’s O-ring before you torque anything down.</p>
         </section>
       </div>

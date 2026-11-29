@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { CircleGauge, Fuel, Gauge, Pencil, Route, Trophy } from 'lucide-react';
 import PageHero from './PageHero';
 import FuelForm from './FuelForm';
 import EconomyBars from './EconomyBars';
@@ -7,7 +7,7 @@ import ConfirmDelete from './ConfirmDelete';
 import Sheet from './Sheet';
 import { apiFetch } from '../api';
 import { fuelSummary, versusAverage, TANK_LITRES } from '../lib/fuel';
-import { fmtDate, fmtINR, fmtKm, fmtMonthYear, fmtNum, plural } from '../lib/format';
+import { fmtDate, fmtINR, fmtKm, fmtMonthYear, fmtNum } from '../lib/format';
 
 function EconomyCell({ log, isLatest }) {
   if (log.mileage != null) {
@@ -71,7 +71,7 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
             {isEstimated ? (
               <div className="stat">
                 <span className="stat-value">{summary.fullCount}</span>
-                <span className="stat-label">{summary.fullCount === 1 ? 'full tank logged' : 'full tanks logged'}</span>
+                <span className="stat-label"><CircleGauge aria-hidden="true" />{summary.fullCount === 1 ? 'full tank logged' : 'full tanks logged'}</span>
                 <span className="stat-note">Exact km/L needs at least two</span>
               </div>
             ) : (
@@ -79,14 +79,14 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
                 {best && (
                   <div className="stat">
                     <span className="stat-value">{best.mileage.toFixed(1)}</span>
-                    <span className="stat-label">Best tank, km/L</span>
+                    <span className="stat-label"><Trophy aria-hidden="true" />Best tank, km/L</span>
                     <span className="stat-note">At {fmtKm(best.odometer)}, {fmtDate(best.date)}</span>
                   </div>
                 )}
                 {latest && (
                   <div className="stat">
                     <span className="stat-value accent">{latest.mileage.toFixed(1)}</span>
-                    <span className="stat-label">Latest tank, km/L</span>
+                    <span className="stat-label"><Gauge aria-hidden="true" />Latest tank, km/L</span>
                     <span className="stat-note">{avg > 0 ? versusAverage(latest.mileage, avg) : fmtDate(latest.date)}</span>
                   </div>
                 )}
@@ -95,14 +95,14 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
             {avg > 0 && (
               <div className="stat">
                 <span className="stat-value">{fmtNum(avg * TANK_LITRES)}</span>
-                <span className="stat-label">km on a full tank</span>
+                <span className="stat-label"><Route aria-hidden="true" />km on a full tank</span>
                 <span className="stat-note">{TANK_LITRES} L at your average</span>
               </div>
             )}
             {last && (
               <div className="stat">
                 <span className="stat-value">{fmtINR(last.price_per_liter)}</span>
-                <span className="stat-label">a litre, last fill</span>
+                <span className="stat-label"><Fuel aria-hidden="true" />a litre, last fill</span>
                 <span className="stat-note">
                   {priceChange != null && Math.abs(priceChange) >= 0.05
                     ? `${priceChange > 0 ? 'Up' : 'Down'} ${Math.abs(priceChange).toFixed(1)}% since ${fmtMonthYear(summary.first.date)}`
@@ -116,18 +116,11 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
         <section aria-labelledby="fuel-chart">
           <div className="section-head">
             <h2 id="fuel-chart" className="section-title">Tank by tank</h2>
-            {summary.withMileage.length > 0 && (
-              <p className="section-note">
-                {summary.withMileage.length > shownTanks ? `The last ${shownTanks} tanks. ` : ''}
-                Dashed line is your average. Orange is the latest.
-                {summary.withMileage.some(l => l.isEstimated) ? ' Outlined bars are estimates from partial fills.' : ''}
-              </p>
-            )}
+            {summary.withMileage.length > shownTanks && <p className="section-note">The last {shownTanks} tanks</p>}
           </div>
           {summary.withMileage.length > 0 ? (
             <>
               <EconomyBars logs={summary.withMileage} average={avg} max={12} />
-              <p className="bars-legend">Odometer in km. Top-up litres count toward the next full tank.</p>
             </>
           ) : (
             <div className="empty">
@@ -142,7 +135,6 @@ function FuelLog({ nav, logs, average, isEstimated, currentOdo, refresh, intent 
         <section aria-labelledby="fuel-history">
           <div className="section-head">
             <h2 id="fuel-history" className="section-title">History</h2>
-            <p className="section-note">{logs.length ? `${plural(logs.length, 'fill-up', 'fill-ups')}, newest first` : 'Nothing logged yet'}</p>
           </div>
           {notice && <p className="form-error" role="alert">{notice}</p>}
           {logs.length > 0 && (

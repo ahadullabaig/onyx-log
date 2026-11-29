@@ -1,11 +1,29 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Upload, ReceiptIndianRupee, Check, Pencil } from 'lucide-react';
+import {
+  CalendarCheck,
+  CalendarDays,
+  Check,
+  Disc2,
+  Droplet,
+  Gauge,
+  House,
+  Link,
+  Pencil,
+  Plus,
+  ReceiptIndianRupee,
+  Store,
+  Upload,
+  Wrench
+} from 'lucide-react';
 import PageHero from './PageHero';
 import Sheet from './Sheet';
 import ConfirmDelete from './ConfirmDelete';
+import Decal from './Decal';
+import Chip from './Chip';
 import { apiFetch, uploadUrl } from '../api';
 import { suggestedTaskIds } from '../lib/links';
-import { fmtDate, fmtDayMonth, fmtINR, fmtKm, fmtYear, parseNum, plural, todayLocal } from '../lib/format';
+import { partIcon } from '../lib/icons';
+import { fmtDate, fmtDayMonth, fmtINR, fmtKm, fmtYear, parseNum, todayLocal } from '../lib/format';
 
 const CATEGORIES = [
   'General Service',
@@ -22,10 +40,10 @@ const CATEGORIES = [
 
 // One-tap starts for the jobs logged most often.
 const QUICK_LOG = [
-  { label: 'Chain lube', category: 'Chain Maintenance' },
-  { label: 'Oil change', category: 'Engine Oil' },
-  { label: 'Brake pads', category: 'Brake Pads' },
-  { label: 'Something else', category: 'General Service' }
+  { label: 'Chain lube', category: 'Chain Maintenance', Icon: Link },
+  { label: 'Oil change', category: 'Engine Oil', Icon: Droplet },
+  { label: 'Brake pads', category: 'Brake Pads', Icon: Disc2 },
+  { label: 'Other', category: 'General Service', Icon: Plus }
 ];
 
 const RECEIPT_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'application/pdf'];
@@ -222,13 +240,16 @@ function ServiceForm({ entry = null, category: presetCategory, tasks, currentOdo
           <legend className="field-label">Also tick off in the planner</legend>
           {shownTasks.length > 0 ? (
             <div className="picks-list">
-              {shownTasks.map(task => (
-                <label key={task.id} className="pick">
-                  <input type="checkbox" checked={picks.has(task.id)} onChange={() => togglePick(task.id)} />
-                  {picks.has(task.id) && <Check aria-hidden="true" />}
-                  <span>{task.task_name}</span>
-                </label>
-              ))}
+              {shownTasks.map(task => {
+                const JobIcon = partIcon(task.task_name);
+                return (
+                  <label key={task.id} className="pick">
+                    <input type="checkbox" checked={picks.has(task.id)} onChange={() => togglePick(task.id)} />
+                    {picks.has(task.id) ? <Check aria-hidden="true" /> : <JobIcon aria-hidden="true" />}
+                    <span>{task.task_name}</span>
+                  </label>
+                );
+              })}
             </div>
           ) : (
             <p className="field-hint">No planner jobs ticked.</p>
@@ -306,7 +327,8 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
   const [notice, setNotice] = useState(null);
 
   const total = logs.reduce((sum, l) => sum + (l.cost || 0), 0);
-  const diyCount = logs.filter(l => l.is_diy === 1).length;
+  const diyLogs = logs.filter(l => l.is_diy === 1);
+  const diyCost = diyLogs.reduce((sum, l) => sum + (l.cost || 0), 0);
   const shopLogs = logs.filter(l => l.is_diy !== 1);
   const shopCost = shopLogs.reduce((sum, l) => sum + (l.cost || 0), 0);
   const taskNames = new Map(tasks.map(t => [t.id, t.task_name]));
@@ -339,11 +361,12 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
       <PageHero
         nav={nav}
         title="Service log"
-        caption={`Spent on service, ${plural(logs.length, 'job', 'jobs')} logged`}
+        caption="Spent on service"
+        captionIcon={Wrench}
         value={fmtINR(total)}
         actions={
           <button type="button" className="btn btn-ink btn-sm" onClick={() => setForm({})}>
-            <span>Log service</span>
+            <span><Plus aria-hidden="true" />Log service</span>
           </button>
         }
         plate={
@@ -357,11 +380,15 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
                   className={`btn ${i === 0 ? 'btn-primary' : 'btn-ghost'}`}
                   onClick={() => setForm({ category: q.category })}
                 >
-                  <span>{q.label}</span>
+                  <span><q.Icon aria-hidden="true" />{q.label}</span>
                 </button>
               ))}
             </div>
-            <p className="plate-text">Opens the form with the job, today’s date and your odometer filled in. Chain lube, oil change and brake pads also tick off their planner job.</p>
+            <div className="chip-row">
+              <span className="chip">Starts with</span>
+              <Chip icon={CalendarCheck} tone="strong">today</Chip>
+              <Chip icon={Gauge} tone="strong">{fmtKm(currentOdo)}</Chip>
+            </div>
           </aside>
         }
       />
@@ -374,7 +401,7 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
               categories.map(([name, amount]) => (
                 <div key={name} className="catbar">
                   <div className="catbar-head">
-                    <span className="catbar-name">{name}</span>
+                    <span className="catbar-name"><Decal icon={partIcon(name)} size="xs" />{name}</span>
                     <span className="catbar-amt">{fmtINR(amount)}</span>
                   </div>
                   <div className="catbar-track" aria-hidden="true">
@@ -386,21 +413,24 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
               <p className="section-note">Nothing spent on service yet.</p>
             )}
           </section>
-          <section className="band-side" aria-labelledby="svc-diy">
-            <span className="diy-num">{diyCount}</span>
-            <h2 id="svc-diy" className="label-title">{diyCount === 1 ? 'job' : 'jobs'} done yourself</h2>
-            <p className="lede">
-              {shopLogs.length
-                ? `The workshop did ${plural(shopLogs.length, 'job', 'jobs')} for ${fmtINR(shopCost)}.`
-                : 'No workshop visits logged yet.'}
-            </p>
+          <section className="band-side whoby" aria-labelledby="svc-who">
+            <h2 id="svc-who" className="visually-hidden">Who did the work</h2>
+            <div className="whoby-item">
+              <span className="diy-num">{diyLogs.length}</span>
+              <span className="whoby-label"><House aria-hidden="true" />done yourself</span>
+              <span className="whoby-cost">{fmtINR(diyCost)}</span>
+            </div>
+            <div className="whoby-item">
+              <span className="diy-num is-plain">{shopLogs.length}</span>
+              <span className="whoby-label"><Store aria-hidden="true" />at the workshop</span>
+              <span className="whoby-cost">{fmtINR(shopCost)}</span>
+            </div>
           </section>
         </div>
 
         <section aria-labelledby="svc-log">
           <div className="section-head">
             <h2 id="svc-log" className="section-title">Log</h2>
-            <p className="section-note">{logs.length ? `${plural(logs.length, 'job', 'jobs')}, newest first` : 'Nothing logged yet'}</p>
           </div>
           {notice && <p className="form-error" role="alert">{notice}</p>}
           {logs.length > 0 ? (
@@ -412,25 +442,27 @@ function MaintenanceLog({ nav, logs, tasks = [], currentOdo, refresh }) {
                     <div className="log-entry">
                       <div className="log-date">
                         <span className="log-day">{fmtDayMonth(log.date)}</span>
-                        <span className="log-sub">{fmtYear(log.date)}, {fmtKm(log.odometer)}</span>
+                        <span className="log-sub">{fmtYear(log.date)}</span>
                       </div>
+                      <Decal icon={partIcon(log.category)} />
                       <div className="log-main">
-                        <div className="log-title-row">
-                          <h3 className="log-cat">{log.category}</h3>
-                          <span className={`tag${log.is_diy === 1 ? ' tag-orange' : ''}`}>
-                            <span>{log.is_diy === 1 ? 'DIY' : 'Workshop'}</span>
-                          </span>
+                        <h3 className="log-cat">{log.category}</h3>
+                        <div className="chip-row">
+                          {log.is_diy === 1
+                            ? <Chip icon={House} tone="strong">DIY</Chip>
+                            : <Chip icon={Store}>Workshop</Chip>}
+                          <Chip icon={Gauge} label="Odometer">{fmtKm(log.odometer)}</Chip>
                         </div>
                         {log.description && <p className="log-desc">{log.description}</p>}
                         {ticked.length > 0 && (
                           <p className="log-links">
-                            <Check aria-hidden="true" />
-                            <span>Ticked off in the planner: {ticked.join(', ')}</span>
+                            <CalendarDays aria-hidden="true" />
+                            <span><span className="visually-hidden">Ticked off in the planner: </span><span aria-hidden="true">Ticked off: </span>{ticked.join(', ')}</span>
                           </p>
                         )}
                       </div>
                       <div className="log-side">
-                        <span className="log-cost">{fmtINR(log.cost)}</span>
+                        <span className={`log-cost${log.cost ? '' : ' is-zero'}`}>{fmtINR(log.cost)}</span>
                         <div className="log-actions">
                           {log.bill_path && (
                             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReceipt(log.bill_path)}>
