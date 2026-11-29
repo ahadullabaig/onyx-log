@@ -1,36 +1,31 @@
 // Presentation helpers for planner tasks. Due dates and statuses come from the
 // server (planner.js); this only words them and orders them for display.
 
-import { fmtDate, fmtNum, plural } from './format';
+import { fmtDate, fmtNum, plural, todayLocal } from './format';
 
 const DAYS_PER_MONTH = 30.44;
 
-function monthsText(m) {
-  if (m === 1) return 'a month';
-  if (m === 12) return 'a year';
-  if (m % 12 === 0) return `${m / 12} years`;
-  return `${m} months`;
-}
-
-// "Every 500 km or a month", "Every 2 years", "Every 7,500 km"
-export function intervalText(task) {
-  const km = task.interval_km ? `${fmtNum(task.interval_km)} km` : null;
-  const time = task.interval_months ? monthsText(task.interval_months) : null;
-  if (km && time) return `Every ${km} or ${time}`;
-  if (km || time) return `Every ${km || time}`;
-  return 'No interval set';
-}
-
-// "Last done 15 Jun 2026 at 4,800 km", "Last done 15 Aug 2025", "No baseline yet".
-// Adds ", from the service log" when a linked service log set the date.
-export function lastDoneText(task) {
-  const source = task.baselineSource === 'log' ? ', from the service log' : '';
-  if (task.last_done_date && task.last_done_odometer != null) {
-    return `Last done ${fmtDate(task.last_done_date)} at ${fmtNum(task.last_done_odometer)} km${source}`;
+// The interval as a chip value: "7,500 km / 1 yr", "2 yr", "500 km / 1 mo".
+// Screens put "Every" before it for screen readers.
+export function intervalShort(task) {
+  const parts = [];
+  if (task.interval_km) parts.push(`${fmtNum(task.interval_km)} km`);
+  if (task.interval_months) {
+    const m = task.interval_months;
+    parts.push(m % 12 === 0 ? `${m / 12} yr` : `${m} mo`);
   }
-  if (task.last_done_date) return `Last done ${fmtDate(task.last_done_date)}${source}`;
-  if (task.last_done_odometer != null) return `Last done at ${fmtNum(task.last_done_odometer)} km`;
-  return 'No baseline yet';
+  return parts.join(' / ');
+}
+
+// When the job was last done, as a chip value: "15 Aug 2025, 1,020 km",
+// "Today, 5,230 km", or null when there is no baseline.
+export function lastDoneShort(task, today = todayLocal()) {
+  const date = task.last_done_date
+    ? (task.last_done_date === today ? 'Today' : fmtDate(task.last_done_date))
+    : null;
+  const odo = task.last_done_odometer != null ? `${fmtNum(task.last_done_odometer)} km` : null;
+  if (date && odo) return `${date}, ${odo}`;
+  return date || odo;
 }
 
 const kmShare = (km, task) => (task.interval_km ? km / task.interval_km : null);

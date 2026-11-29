@@ -45,6 +45,12 @@ function EconomyBars({ logs, average = 0, max = 12 }) {
           <span key={log.id}>{fmtNum(log.odometer)}</span>
         ))}
       </div>
+      <div className="bars-key">
+        <span className="bars-key-item"><span className="key-swatch is-latest" />Latest</span>
+        {average > 0 && <span className="bars-key-item"><span className="key-swatch is-avg" />Average</span>}
+        {shown.some(l => l.isEstimated) && <span className="bars-key-item"><span className="key-swatch is-estimate" />Estimate</span>}
+        <span className="bars-key-item is-axis">Odometer, km</span>
+      </div>
     </div>
   );
 }

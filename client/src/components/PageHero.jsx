@@ -2,10 +2,10 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { SECTIONS } from '../lib/nav';
 
-function HeroNumber({ caption, value, unit, side }) {
+function HeroNumber({ caption, captionIcon: CaptionIcon, value, unit, side }) {
   return (
     <>
-      {caption && <p className="hero-caption">{caption}</p>}
+      {caption && <p className="hero-caption">{CaptionIcon && <CaptionIcon aria-hidden="true" />}{caption}</p>}
       <p className="hero-value">
         <span className="hero-digits">{value}</span>
         {unit && <span className="hero-unit">{unit}</span>}
@@ -21,8 +21,9 @@ function HeroNumber({ caption, value, unit, side }) {
 // reads black on the slab and orange where it runs onto the black page.
 //
 // nav: { active, go(sectionId), logout() }
+// captionIcon: an optional lucide icon drawn before the caption
 // tall: extra slab height for a plate that holds a form
-function PageHero({ nav, title, caption, value, unit, side, tall = false, actions, plate }) {
+function PageHero({ nav, title, caption, captionIcon, value, unit, side, tall = false, actions, plate }) {
   // Step the digits down as the value gets longer (commas and points are
   // narrow, so they don't count)...
   const length = String(value).replace(/[,.]/g, '').length;
@@ -67,12 +68,12 @@ function PageHero({ nav, title, caption, value, unit, side, tall = false, action
       <section className={`hero${tall ? ' is-tall' : ''}`} aria-label={`${title} summary`}>
         <div className="hero-cut hero-top">
           <div className={numClass} style={fitStyle} ref={numRef}>
-            <HeroNumber caption={caption} value={value} unit={unit} side={side} />
+            <HeroNumber caption={caption} captionIcon={captionIcon} value={value} unit={unit} side={side} />
           </div>
         </div>
         <div className="hero-cut hero-bot" aria-hidden="true">
           <div className={numClass} style={fitStyle}>
-            <HeroNumber caption={caption} value={value} unit={unit} side={side} />
+            <HeroNumber caption={caption} captionIcon={captionIcon} value={value} unit={unit} side={side} />
           </div>
         </div>
 
@@ -87,6 +88,7 @@ function PageHero({ nav, title, caption, value, unit, side, tall = false, action
                 aria-current={nav.active === section.id ? 'page' : undefined}
                 onClick={() => nav.go(section.id)}
               >
+                <section.Icon aria-hidden="true" />
                 {section.label}
               </button>
             ))}
