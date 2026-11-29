@@ -60,6 +60,33 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 ::selection { background: var(--slab); color: #000; }
 
+/* Scrollbars: an orange stripe on black, its ends cut on a slant like the
+   slab. The thumb is inset by transparent borders so the black track shows
+   on both sides; the three background layers draw the top cut, the body and
+   the bottom cut. Firefox can only colour scrollbars, so it gets the plain
+   version. Touch screens keep their native overlay scrollbars, which take
+   no width from the layout. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner { background: #000; }
+  ::-webkit-scrollbar-thumb {
+    --thumb: var(--slab);
+    --cut: 7px;
+    border: 3px solid transparent;
+    background:
+      linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--thumb) calc(50% + 0.5px)) top / 100% var(--cut) no-repeat padding-box,
+      linear-gradient(var(--thumb), var(--thumb)) center / 100% calc(100% - 2 * var(--cut) + 2px) no-repeat padding-box,
+      linear-gradient(to top left, transparent calc(50% - 0.5px), var(--thumb) calc(50% + 0.5px)) bottom / 100% var(--cut) no-repeat padding-box;
+  }
+  ::-webkit-scrollbar-thumb:horizontal { background: var(--thumb) padding-box; }
+  ::-webkit-scrollbar-thumb:hover { --thumb: var(--slab-hover); }
+  ::-webkit-scrollbar-thumb:active { --thumb: var(--text); }
+  @supports not selector(::-webkit-scrollbar) {
+    :root { scrollbar-color: var(--slab) #000; }
+  }
+}
+
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -91,8 +118,8 @@ a { color: inherit; }
    ============================================================================ */
 .hero-wrap { position: relative; overflow-x: clip; }
 
-.hero { position: relative; min-height: 560px; }
-.hero.is-tall { min-height: 640px; }
+.hero { position: relative; min-height: clamp(440px, 58vh, 540px); }
+.hero.is-tall { min-height: 580px; }
 
 /* Both number copies sit in boxes that run 70px past the hero so the digits can
    cross the diagonal. The slab is (0,0) (W,0) (W,0.64H) (0,H) in hero terms. */
@@ -118,10 +145,10 @@ a { color: inherit; }
   transform: scale(var(--fit, 1));
   transform-origin: left bottom;
 }
-.hero-caption { margin-left: 10px; font-size: 22px; font-weight: 700; }
+.hero-caption { margin-left: 10px; font-size: 19px; font-weight: 700; }
 .hero-value { display: flex; align-items: flex-end; gap: 18px; }
 .hero-digits {
-  font-size: clamp(140px, 20vw, 300px);
+  font-size: clamp(120px, min(16vw, 30vh), 240px);
   line-height: 0.82;
   font-weight: 900;
   font-style: italic;
@@ -129,12 +156,12 @@ a { color: inherit; }
   letter-spacing: -0.055em;
   white-space: nowrap;
 }
-.hero-num.is-long .hero-digits { font-size: clamp(110px, 16vw, 245px); }
-.hero-num.is-xlong .hero-digits { font-size: clamp(96px, 13vw, 200px); }
-.hero-unit { padding-bottom: 0.15em; font-size: 44px; font-weight: 900; font-style: italic; white-space: nowrap; }
+.hero-num.is-long .hero-digits { font-size: clamp(100px, min(13vw, 25vh), 196px); }
+.hero-num.is-xlong .hero-digits { font-size: clamp(84px, min(11vw, 21vh), 164px); }
+.hero-unit { padding-bottom: 0.15em; font-size: 36px; font-weight: 900; font-style: italic; white-space: nowrap; }
 .hero-side {
   margin-bottom: 0.45em;
-  font-size: 64px;
+  font-size: 50px;
   line-height: 0.9;
   font-weight: 900;
   font-style: italic;
@@ -150,12 +177,12 @@ a { color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 16px 36px;
-  padding: 26px var(--edge) 0;
+  padding: 20px var(--edge) 0;
   color: #000;
 }
 .hero-bar :focus-visible { outline-color: #000; }
 .wordmark {
-  font-size: 36px;
+  font-size: 30px;
   font-weight: 900;
   font-style: italic;
   font-stretch: 125%;
@@ -176,7 +203,7 @@ a { color: inherit; }
 .hero-nav button[aria-current='page'] { border-bottom-color: #000; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
-.hero-plate { position: absolute; z-index: 2; top: 118px; right: var(--edge); width: 400px; }
+.hero-plate { position: absolute; z-index: 2; top: 96px; right: var(--edge); width: 360px; }
 
 /* ============================================================================
    PLATE — the race-number card
@@ -184,8 +211,8 @@ a { color: inherit; }
 .plate {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 28px 28px;
+  gap: 10px;
+  padding: 20px 24px 24px;
   border: 4px solid var(--slab);
   border-radius: 30px;
   background: #000;
@@ -193,29 +220,29 @@ a { color: inherit; }
   transform: rotate(-2.5deg);
 }
 .plate-kicker { font-size: 15px; font-weight: 700; color: var(--slab); }
-.plate-title { font-size: 36px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 112%; }
-.plate-name { font-size: 40px; line-height: 0.95; font-weight: 900; font-stretch: 75%; }
+.plate-title { font-size: 30px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 112%; }
+.plate-name { font-size: 34px; line-height: 0.95; font-weight: 900; font-stretch: 75%; }
 .plate-big { display: flex; align-items: flex-end; gap: 14px; }
 .plate-big-num {
-  font-size: 150px;
+  font-size: 116px;
   line-height: 0.78;
   font-weight: 900;
   font-style: italic;
   font-stretch: 125%;
   color: var(--slab);
 }
-.plate-big-label { margin-bottom: 6px; font-size: 34px; line-height: 0.95; font-weight: 800; font-stretch: 75%; }
+.plate-big-label { margin-bottom: 6px; font-size: 28px; line-height: 0.95; font-weight: 800; font-stretch: 75%; }
 .plate-text { font-size: 17px; line-height: 1.4; color: var(--text-body); }
 .plate-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: 10px 0;
+  padding: 8px 0;
   border-top: 3px solid var(--rule);
 }
 .plate-row-name { font-size: 17px; font-weight: 700; }
-.plate-row-value { font-size: 34px; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
+.plate-row-value { font-size: 28px; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
 .plate-row-value small { margin-left: 4px; font-size: 15px; font-style: normal; font-stretch: 100%; color: var(--text); }
 
 /* ============================================================================
@@ -225,8 +252,8 @@ a { color: inherit; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
-  padding: 0 26px;
+  min-height: 46px;
+  padding: 0 22px;
   border: 3px solid transparent;
   background: transparent;
   font-size: 16px;
@@ -266,7 +293,7 @@ a { color: inherit; }
 }
 .icon-btn:hover { color: var(--slab); }
 .icon-btn svg { width: 20px; height: 20px; }
-.icon-btn.is-boxed { width: 52px; height: 52px; border: 3px solid var(--text); }
+.icon-btn.is-boxed { width: 46px; height: 46px; border: 3px solid var(--text); }
 .icon-btn.on-slab { color: #000; }
 .icon-btn.on-slab:hover { color: #fff; }
 
@@ -276,10 +303,10 @@ a { color: inherit; }
 .page-body {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 96px var(--gutter) 88px;
+  padding: 64px var(--gutter) 72px;
   display: flex;
   flex-direction: column;
-  gap: 72px;
+  gap: 56px;
 }
 .section-head {
   display: flex;
@@ -287,13 +314,13 @@ a { color: inherit; }
   justify-content: space-between;
   align-items: flex-end;
   gap: 8px 16px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
-.section-title { font-size: 92px; line-height: 0.85; font-weight: 900; font-style: italic; font-stretch: 75%; }
+.section-title { font-size: 70px; line-height: 0.85; font-weight: 900; font-style: italic; font-stretch: 75%; }
 .section-note { max-width: 52ch; font-size: 16px; color: var(--text-2); }
-.label-title { font-size: 30px; line-height: 1.1; font-weight: 800; font-stretch: 75%; }
+.label-title { font-size: 26px; line-height: 1.1; font-weight: 800; font-stretch: 75%; }
 
-.band { display: flex; flex-wrap: wrap; gap: 56px; }
+.band { display: flex; flex-wrap: wrap; gap: 48px; }
 .band-main { flex: 1.3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .band-side {
   flex: 1 1 400px;
@@ -301,32 +328,32 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-left: 44px;
+  padding-left: 36px;
   border-left: 4px solid var(--rule);
 }
 
 .figure-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .figure-num {
-  font-size: 150px;
+  font-size: 116px;
   line-height: 0.82;
   font-weight: 900;
   font-style: italic;
   font-stretch: 125%;
   letter-spacing: -0.04em;
 }
-.figure-num.is-medium { font-size: 104px; line-height: 0.85; }
-.figure-unit { font-size: 22px; font-weight: 700; }
-.lede { max-width: 34ch; font-size: 22px; line-height: 1.35; font-weight: 500; color: var(--text-body); }
+.figure-num.is-medium { font-size: 80px; line-height: 0.85; }
+.figure-unit { font-size: 19px; font-weight: 700; }
+.lede { max-width: 34ch; font-size: 19px; line-height: 1.35; font-weight: 500; color: var(--text-body); }
 
 .empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
-  padding: 28px 0;
+  gap: 12px;
+  padding: 22px 0;
   border-top: 4px solid var(--rule);
 }
-.empty-title { font-size: 30px; font-weight: 800; font-stretch: 75%; }
+.empty-title { font-size: 26px; font-weight: 800; font-stretch: 75%; }
 
 /* ============================================================================
    RULED LISTS + JOB ROWS
@@ -336,14 +363,14 @@ a { color: inherit; }
 .rule-list.is-urgent,
 .rule-list.is-urgent > li { border-color: var(--slab); }
 
-.job { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 18px 0 20px; }
+.job { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 14px 0 16px; }
 .job-main { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.job-name { font-size: 44px; line-height: 1; font-weight: 800; font-stretch: 75%; }
-.job.is-compact .job-name { font-size: 36px; }
+.job-name { font-size: 34px; line-height: 1; font-weight: 800; font-stretch: 75%; }
+.job.is-compact .job-name { font-size: 28px; }
 .job-meta { font-size: 15px; color: var(--text-2); }
-.job-figure { flex: none; display: flex; align-items: baseline; gap: 10px; min-width: 220px; }
-.job-num { font-size: 64px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
-.job.is-compact .job-num { font-size: 52px; }
+.job-figure { flex: none; display: flex; align-items: baseline; gap: 10px; min-width: 180px; }
+.job-num { font-size: 48px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.job.is-compact .job-num { font-size: 40px; }
 .job-unit { font-size: 17px; font-weight: 700; }
 .job-actions { flex: none; display: flex; align-items: center; gap: 8px; padding-right: 6px; }
 .job-meter { flex-basis: 100%; display: flex; align-items: center; gap: 16px; }
@@ -356,14 +383,14 @@ a { color: inherit; }
    STATS, UP-NEXT STRIP, CALLOUT
    ============================================================================ */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-top: 4px solid var(--rule); }
-.stat { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px 0 0; }
-.stat-value { font-size: 64px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.03em; }
+.stat { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 0 0; }
+.stat-value { font-size: 48px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.03em; }
 .stat-label { font-size: 17px; font-weight: 700; }
 .stat-note { font-size: 15px; color: var(--text-2); }
 
 .upnext { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 4px solid var(--rule); }
-.upnext-item { display: flex; flex-direction: column; gap: 6px; padding: 20px 24px 22px 0; }
-.upnext-num { font-size: 64px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.03em; }
+.upnext-item { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 18px 0; }
+.upnext-num { font-size: 48px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.03em; }
 .upnext-unit { font-size: 17px; font-weight: 700; }
 .upnext-name { font-size: 16px; color: var(--text-2); }
 
@@ -372,13 +399,13 @@ a { color: inherit; }
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
-  padding: 22px 24px 24px;
+  gap: 14px;
+  padding: 18px 20px 20px;
   background: var(--slab);
   color: #000;
 }
 .callout :focus-visible { outline-color: #000; }
-.callout-text { font-size: 22px; line-height: 1.25; font-weight: 700; }
+.callout-text { font-size: 19px; line-height: 1.25; font-weight: 700; }
 
 /* ============================================================================
    CHARTS — fuel economy bars, money split, category bars
@@ -390,7 +417,7 @@ a { color: inherit; }
   grid-auto-columns: minmax(0, 1fr);
   gap: 10px;
   align-items: end;
-  height: 260px;
+  height: 220px;
   border-bottom: 4px solid var(--text);
 }
 .bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
@@ -429,7 +456,7 @@ a { color: inherit; }
 }
 .bars-legend { font-size: 15px; color: var(--text-2); }
 
-.split { display: flex; gap: 4px; height: 34px; }
+.split { display: flex; gap: 4px; height: 28px; }
 .split-a { background: var(--text); }
 .split-b { background: var(--slab); }
 .split-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; font-size: 16px; }
@@ -437,9 +464,9 @@ a { color: inherit; }
 
 .catbar { display: flex; flex-direction: column; gap: 8px; }
 .catbar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.catbar-name { font-size: 26px; font-weight: 800; font-stretch: 75%; }
-.catbar-amt { font-size: 26px; font-weight: 900; font-style: italic; font-stretch: 125%; }
-.catbar-track { height: 24px; background: var(--track); }
+.catbar-name { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+.catbar-amt { font-size: 22px; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.catbar-track { height: 18px; background: var(--track); }
 .catbar-fill { height: 100%; background: var(--text); }
 
 /* ============================================================================
@@ -462,8 +489,8 @@ a { color: inherit; }
 /* ============================================================================
    FORMS
    ============================================================================ */
-.form { display: flex; flex-direction: column; gap: 16px; }
-.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .form-row.is-tank { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field-label { font-size: 14px; font-weight: 700; }
@@ -492,8 +519,8 @@ a { color: inherit; }
 .input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
 .input[type='number']::-webkit-outer-spin-button,
 .input[type='number']::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
-.input-xl { font-size: 48px; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1.05; }
-.input-lg { font-size: 28px; font-weight: 900; font-style: italic; font-stretch: 112%; }
+.input-xl { font-size: 40px; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1.05; }
+.input-lg { font-size: 24px; font-weight: 900; font-style: italic; font-stretch: 112%; }
 .input-sm { font-size: 17px; }
 select.input {
   appearance: none;
@@ -525,7 +552,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
   padding: 12px 0 2px;
   border-top: 3px solid var(--rule);
 }
-.preview-num { font-size: 40px; line-height: 1; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
+.preview-num { font-size: 34px; line-height: 1; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
 .preview-num small { margin-left: 8px; font-size: 16px; font-style: normal; font-stretch: 100%; color: var(--text); }
 .preview-note { font-size: 14px; color: var(--text-body); }
 
@@ -561,7 +588,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .sheet {
   width: min(580px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
-  padding: 24px 28px 30px;
+  padding: 20px 24px 24px;
   border: 4px solid var(--slab);
   border-radius: 28px;
   background: #000;
@@ -569,8 +596,8 @@ textarea.input:focus-visible { border-color: var(--slab); }
   overflow: auto;
 }
 .sheet::backdrop { background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); }
-.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
-.sheet-title { font-size: 40px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 112%; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.sheet-title { font-size: 34px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 112%; }
 .sheet-text { font-size: 16px; line-height: 1.45; color: var(--text-body); }
 .receipt-sheet { width: min(900px, calc(100vw - 32px)); }
 .receipt-frame {
@@ -599,7 +626,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
   align-items: center;
 }
 .history-head { padding: 10px 0; border-bottom: 4px solid var(--text); font-size: 14px; font-weight: 700; color: var(--text-2); }
-.history-row { position: relative; min-height: 62px; border-bottom: 2px solid var(--rule); font-size: 17px; }
+.history-row { position: relative; min-height: 54px; border-bottom: 2px solid var(--rule); font-size: 17px; }
 .history-row .confirm {
   position: absolute;
   top: 50%;
@@ -611,7 +638,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
 }
 .h-date { font-weight: 700; }
 .h-price { color: var(--text-2); }
-.h-k-num { font-size: 30px; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.h-k-num { font-size: 26px; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .h-k-num.is-latest { color: var(--slab); }
 .h-k-note { margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--text-2); }
 .h-actions { display: flex; justify-content: flex-end; }
@@ -621,18 +648,18 @@ textarea.input:focus-visible { border-color: var(--slab); }
    SERVICE LOG
    ============================================================================ */
 .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 6px; }
-.quick-grid .btn { min-height: 56px; padding: 0 10px; font-size: 15px; }
+.quick-grid .btn { min-height: 48px; padding: 0 10px; font-size: 15px; }
 
-.log-entry { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 32px; padding: 20px 0 22px; }
-.log-date { flex: 0 0 200px; display: flex; flex-direction: column; gap: 4px; }
-.log-day { font-size: 40px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; white-space: nowrap; }
+.log-entry { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 28px; padding: 16px 0 18px; }
+.log-date { flex: 0 0 170px; display: flex; flex-direction: column; gap: 4px; }
+.log-day { font-size: 32px; line-height: 0.95; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; white-space: nowrap; }
 .log-sub { font-size: 15px; color: var(--text-2); }
 .log-main { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .log-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.log-cat { font-size: 36px; line-height: 1; font-weight: 800; font-stretch: 75%; }
+.log-cat { font-size: 28px; line-height: 1; font-weight: 800; font-stretch: 75%; }
 .log-desc { max-width: 62ch; font-size: 17px; line-height: 1.45; color: var(--text-body); }
-.log-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 220px; }
-.log-cost { font-size: 44px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.log-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 190px; }
+.log-cost { font-size: 34px; line-height: 0.9; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .log-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 
 .log-links { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text-2); }
@@ -660,51 +687,51 @@ textarea.input:focus-visible { border-color: var(--slab); }
 .pick:has(input:checked) { border-color: var(--slab); background: var(--slab); color: #000; }
 .pick:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
 
-.diy-num { font-size: 150px; line-height: 0.8; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
+.diy-num { font-size: 116px; line-height: 0.8; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
 
 /* ============================================================================
    PLANNER — jobs without a baseline
    ============================================================================ */
 .unset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 40px; }
-.unset-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 0 26px; border-top: 4px solid var(--rule); }
-.unset-name { font-size: 28px; line-height: 1.05; font-weight: 800; font-stretch: 75%; }
+.unset-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 0 20px; border-top: 4px solid var(--rule); }
+.unset-name { font-size: 24px; line-height: 1.05; font-weight: 800; font-stretch: 75%; }
 .unset-every { font-size: 15px; color: var(--text-2); }
 .unset-actions { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 6px; }
 
 /* ============================================================================
    SPECS
    ============================================================================ */
-.spec-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 48px; }
+.spec-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; }
 .spec-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 0 14px; border-top: 3px solid var(--rule); }
-.spec-value { font-size: 36px; line-height: 1.05; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; }
+.spec-value { font-size: 30px; line-height: 1.05; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -0.02em; }
 .spec-label { font-size: 16px; color: #bdbdbd; }
 
 .torque-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 40px 56px; align-items: start; }
-.torque-job { padding: 12px 0 10px; border-top: 4px solid var(--text); font-size: 28px; font-weight: 900; font-style: italic; }
+.torque-job { padding: 12px 0 10px; border-top: 4px solid var(--text); font-size: 24px; font-weight: 900; font-style: italic; }
 .torque-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  min-height: 72px;
+  min-height: 60px;
   border-top: 2px solid var(--rule);
 }
 .torque-part { display: flex; flex-direction: column; gap: 2px; }
-.torque-part strong { font-size: 20px; font-weight: 700; }
+.torque-part strong { font-size: 18px; font-weight: 700; }
 .torque-part span { font-size: 14px; color: var(--text-2); }
-.torque-nm { flex: none; font-size: 44px; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
+.torque-nm { flex: none; font-size: 36px; font-weight: 900; font-style: italic; font-stretch: 125%; color: var(--slab); }
 
 .tipband {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 32px;
-  padding: 30px 36px;
+  gap: 12px 28px;
+  padding: 24px 28px;
   background: var(--slab);
   color: #000;
 }
-.tipband-title { flex: none; font-size: 30px; font-weight: 900; font-style: italic; font-stretch: 112%; }
-.tipband p { flex: 1 1 420px; font-size: 20px; line-height: 1.45; font-weight: 500; }
+.tipband-title { flex: none; font-size: 26px; font-weight: 900; font-style: italic; font-stretch: 112%; }
+.tipband p { flex: 1 1 420px; font-size: 18px; line-height: 1.45; font-weight: 500; }
 
 /* ============================================================================
    PHONE TAB BAR
@@ -736,7 +763,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
   position: absolute;
   right: -0.06em;
   top: 12%;
-  font-size: clamp(280px, 29vw, 560px);
+  font-size: clamp(280px, 25vw, 460px);
   line-height: 0.8;
   font-weight: 900;
   font-style: italic;
@@ -747,9 +774,9 @@ textarea.input:focus-visible { border-color: var(--slab); }
   pointer-events: none;
   user-select: none;
 }
-.login-head { position: relative; padding: 64px var(--gutter) 0; }
+.login-head { position: relative; padding: 52px var(--gutter) 0; }
 .login-mark {
-  font-size: clamp(104px, 16vw, 220px);
+  font-size: clamp(96px, 13vw, 180px);
   line-height: 0.8;
   font-weight: 900;
   font-style: italic;
@@ -788,7 +815,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
   gap: 18px;
   padding: 48px var(--gutter);
 }
-.screen-title { font-size: clamp(56px, 10vw, 120px); line-height: 0.85; font-weight: 900; font-style: italic; font-stretch: 125%; }
+.screen-title { font-size: clamp(56px, 8vw, 100px); line-height: 0.85; font-weight: 900; font-style: italic; font-stretch: 125%; }
 .screen-text { max-width: 44ch; font-size: 19px; line-height: 1.45; color: var(--text-body); }
 
 /* ============================================================================
@@ -796,7 +823,7 @@ textarea.input:focus-visible { border-color: var(--slab); }
    ============================================================================ */
 @media (max-width: 1100px) {
   .hero, .hero.is-tall { min-height: 440px; }
-  .hero-plate { position: relative; top: auto; right: auto; width: auto; max-width: 480px; margin: 60px var(--gutter) 0; }
+  .hero-plate { position: relative; top: auto; right: auto; width: auto; max-width: 480px; margin: 52px var(--gutter) 0; }
 }
 
 /* ============================================================================
